@@ -115,10 +115,10 @@ export default function StatisticsIndex({ report, categories, filters }: Statist
                                         <CartesianGrid strokeDasharray="3 3" />
                                         <XAxis dataKey="period" />
                                         <YAxis allowDecimals={false} />
-                                        <Tooltip />
+                                        <Tooltip contentStyle={{ border: '1px solid var(--color-border)', borderRadius: 12 }} />
                                         <Legend />
-                                        <Bar dataKey="ebook" fill="#0369A1" name="Ebook" />
-                                        <Bar dataKey="fisik" fill="#38BDF8" name="Buku fisik" />
+                                        <Bar dataKey="ebook" fill="var(--color-primary)" name="Ebook" />
+                                        <Bar dataKey="fisik" fill="var(--color-accent)" name="Buku fisik" />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>

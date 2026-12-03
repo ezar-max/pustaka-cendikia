@@ -16,12 +16,12 @@ type BookCardProps = {
 
 export default function BookCard({ book }: BookCardProps): ReactElement {
     return (
-        <article className="glass-card group flex h-full flex-col p-3 transition duration-200 hover:-translate-y-1 hover:shadow-lg sm:p-4">
-            <Link aria-label={`Lihat detail ${book.title}`} className="block overflow-hidden rounded-2xl" href={`/buku/${book.id}`}>
+        <article className="glass-card group flex h-full flex-col p-3 transition duration-200 hover:border-sky-200 hover:shadow-md sm:p-4">
+            <Link aria-label={`Lihat detail ${book.title}`} className="block overflow-hidden rounded-xl focus-visible:outline-offset-4" href={`/buku/${book.id}`}>
                 {book.coverUrl ? (
                     <img alt={`Sampul buku ${book.title}`} className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-[1.03]" src={book.coverUrl} />
                 ) : (
-                    <div className="relative flex aspect-[3/4] items-end overflow-hidden rounded-2xl bg-gradient-to-br from-sky-100 via-stone-50 to-emerald-200 p-4">
+                    <div className="relative flex aspect-[3/4] items-end overflow-hidden rounded-xl bg-gradient-to-br from-sky-100 via-stone-50 to-emerald-200 p-4">
                         <span aria-hidden="true" className="absolute right-4 top-4 h-10 w-10 rounded-full border border-white/70 bg-white/30" />
                         <div className="relative flex h-full w-full flex-col justify-between rounded-xl border border-white/80 bg-white/20 p-3 sm:p-4">
                             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-900">{book.category}</span>

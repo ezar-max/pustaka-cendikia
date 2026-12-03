@@ -28,7 +28,10 @@ export default function AiChat({ conversations, selectedConversationId, messages
 
     useEffect(() => {
         form.setData('conversation_id', selectedConversationId);
-        endOfMessages.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        endOfMessages.current?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'end',
+        });
     }, [selectedConversationId, messages.length]);
 
     const submit = (event: FormEvent<HTMLFormElement>): void => {

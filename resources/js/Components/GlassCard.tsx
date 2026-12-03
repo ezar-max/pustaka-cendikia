@@ -1,11 +1,11 @@
 import type { HTMLAttributes, ReactElement } from 'react';
 
-type GlassCardProps = HTMLAttributes<HTMLElement>;
+type GlassCardProps = HTMLAttributes<HTMLDivElement>;
 
 export default function GlassCard({ children, className = '', ...props }: GlassCardProps): ReactElement {
     return (
-        <section {...props} className={`glass-card ${className}`}>
+        <div {...props} className={`glass-card ${className}`}>
             {children}
-        </section>
+        </div>
     );
 }

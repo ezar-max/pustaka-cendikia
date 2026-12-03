@@ -50,7 +50,7 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
                             {book.coverUrl ? (
                                 <img alt={`Sampul buku ${book.title}`} className="aspect-[3/4] w-full rounded-xl object-cover" src={book.coverUrl} />
                             ) : (
-                                <div className="flex aspect-[3/4] items-end rounded-xl bg-gradient-to-br from-sky-100 to-blue-200 p-5">
+                                <div className="flex aspect-[3/4] items-end rounded-xl bg-gradient-to-br from-sky-100 to-emerald-200 p-5">
                                     <div className="flex h-full w-full flex-col justify-between rounded-lg border border-white/80 bg-white/30 p-4">
                                         <span className="text-sm font-semibold text-sky-900">{book.category}</span>
                                         <span className="text-2xl font-bold text-sky-950">{book.title}</span>

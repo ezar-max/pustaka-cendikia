@@ -41,7 +41,7 @@ export default function AdminDashboard({ stats, trend, popularBooks, popularCate
                 <main className="mx-auto max-w-7xl">
                     <header className="flex flex-wrap items-end justify-between gap-5">
                         <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-700">Ruang administrasi</p>
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-800">Ruang administrasi</p>
                             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Dashboard</h1>
                             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
                                 Ringkasan koleksi dan aktivitas perpustakaan hari ini.
@@ -83,16 +83,16 @@ export default function AdminDashboard({ stats, trend, popularBooks, popularCate
                             <div className="mt-5 h-64 sm:h-72">
                                 <ResponsiveContainer height="100%" width="100%">
                                     <LineChart data={trend} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
-                                        <CartesianGrid vertical={false} stroke="#e8eef0" />
-                                        <XAxis axisLine={false} dataKey="date" tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
-                                        <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} width={42} />
+                                        <CartesianGrid vertical={false} stroke="var(--color-border)" />
+                                        <XAxis axisLine={false} dataKey="date" tickLine={false} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} />
+                                        <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} width={42} />
                                         <Tooltip
-                                            contentStyle={{ border: '1px solid #e2e8eb', borderRadius: 12, boxShadow: '0 8px 24px rgb(22 42 56 / 10%)' }}
-                                            cursor={{ stroke: '#cbd5e1', strokeDasharray: '4 4' }}
+                                            contentStyle={{ border: '1px solid var(--color-border)', borderRadius: 12, boxShadow: '0 8px 24px rgb(22 42 56 / 10%)' }}
+                                            cursor={{ stroke: 'var(--color-border)', strokeDasharray: '4 4' }}
                                         />
                                         <Legend align="left" iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 16, fontSize: 12 }} />
-                                        <Line activeDot={{ r: 5, strokeWidth: 0 }} dataKey="ebook" dot={{ r: 3, strokeWidth: 0 }} name="Ebook" stroke="#147d72" strokeWidth={2.5} type="monotone" />
-                                        <Line activeDot={{ r: 5, strokeWidth: 0 }} dataKey="fisik" dot={{ r: 3, strokeWidth: 0 }} name="Buku fisik" stroke="#64748b" strokeWidth={2.5} type="monotone" />
+                                        <Line activeDot={{ r: 5, strokeWidth: 0 }} dataKey="ebook" dot={{ r: 3, strokeWidth: 0 }} name="Ebook" stroke="var(--color-primary)" strokeWidth={2.5} type="monotone" />
+                                        <Line activeDot={{ r: 5, strokeWidth: 0 }} dataKey="fisik" dot={{ r: 3, strokeWidth: 0 }} name="Buku fisik" stroke="var(--color-accent)" strokeWidth={2.5} type="monotone" />
                                     </LineChart>
                                 </ResponsiveContainer>
                             </div>
@@ -112,7 +112,7 @@ export default function AdminDashboard({ stats, trend, popularBooks, popularCate
                                     <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Buku terpopuler</h2>
                                     <p className="mt-1 text-sm text-slate-500">Paling banyak dibaca anggota</p>
                                 </div>
-                                <Link className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-teal-800 transition-colors hover:bg-teal-50" href="/admin/statistik">
+                                <Link className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-sky-800 transition-colors hover:bg-sky-50" href="/admin/statistik">
                                     Laporan
                                 </Link>
                             </div>
@@ -140,7 +140,7 @@ export default function AdminDashboard({ stats, trend, popularBooks, popularCate
                                 {popularCategories.map((category, index) => (
                                     <li className="flex items-center justify-between gap-4 py-3.5 text-sm" key={category.name}>
                                         <span className="flex items-center gap-3 font-medium text-slate-800">
-                                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-xs font-semibold text-teal-800">{index + 1}</span>
+                                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-50 text-xs font-semibold text-sky-800">{index + 1}</span>
                                             {category.name}
                                         </span>
                                         <span className="text-xs font-medium text-slate-600">{category.reads} kali dibaca</span>

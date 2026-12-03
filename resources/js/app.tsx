@@ -3,7 +3,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import './echo';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Pustaka Cendikia';
+const appName = 'E-Library SMKN 1 Gunung Putri';
 const pages = import.meta.glob<{ default: ResolvedComponent }>('./Pages/**/*.tsx');
 
 void createInertiaApp({

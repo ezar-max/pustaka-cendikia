@@ -106,7 +106,7 @@ export default function Dashboard({ books, categories, popularBooks, filters }: 
                         </section>
                     )}
 
-                    <section className="mt-8" id="koleksi">
+                    <section className="mt-8 scroll-mt-24" id="koleksi">
                         <div className="mb-4 flex items-end justify-between gap-4">
                             <div>
                                 <p className="text-sm font-semibold text-sky-800">Koleksi terbaru</p>
