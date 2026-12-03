@@ -1,58 +1,128 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Pustaka Cendikia
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A library management website built with Laravel, Inertia.js, React, TypeScript, and MySQL. It provides separate member and administrator experiences for browsing books, reading private ebooks, borrowing physical books, managing library operations, and communicating through real-time chat.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Role-based member and administrator accounts
+- Book catalog, categories, favorites, ratings, and reviews
+- Private PDF ebook reader with saved reading progress and daily reading statistics
+- Physical-book requests, approvals, pickup and return tracking, renewals, and late fees
+- Administrator dashboards, statistics, member management, and Excel exports
+- Real-time administrator chat with database notifications
+- Optional OpenAI-compatible library assistant
+- Published announcements, configurable borrowing rules, and administrator activity logs
+- User profiles, password changes, password reset by email, and due-date reminders
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3 or later and Composer
+- Node.js and npm
+- MySQL 8.0 or a compatible MySQL server
 
-## Learning Laravel
+## Local setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. Install PHP and JavaScript dependencies:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+   ```sh
+   composer install
+   npm ci
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+2. Create the environment file and application key:
 
-## Agentic Development
+   ```sh
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-```bash
-composer require laravel/boost --dev
+3. Create a MySQL database (the example name is `pustaka_cendikia`) and set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env`.
 
-php artisan boost:install
+   To use the repository's SQLite file for local development instead, configure `DB_CONNECTION=sqlite` and set `DB_DATABASE` to the absolute path of `database/database.sqlite`. In Windows PowerShell, you can temporarily set it for the current terminal with:
+
+   ```powershell
+   $env:DB_CONNECTION = 'sqlite'
+   $env:DB_DATABASE = (Resolve-Path .\database\database.sqlite).Path
+   ```
+
+4. Run migrations and seed the initial administrator, sample catalog, and library rules:
+
+   ```sh
+   php artisan migrate --seed
+   ```
+
+   The initial administrator is `admin@gmail.com` with password `admin123`. Sign in and change this password immediately from **Profil**. Do not use the example credentials in a deployed environment.
+
+5. Link public book-cover storage and build the frontend:
+
+   ```sh
+   php artisan storage:link
+   npm run build
+   ```
+
+6. Start the Laravel development server:
+
+   ```sh
+   php artisan serve
+   ```
+
+   When using the temporary SQLite environment above, keep the same terminal open so Laravel can use that database setting.
+
+   For frontend hot reload during development, use `npm run dev` in a separate terminal instead of relying on the production build.
+
+## Realtime chat, queue, and scheduler
+
+The local environment template uses Reverb for websocket chat and the database queue driver. Run each long-lived process in a separate terminal during development:
+
+```sh
+php artisan reverb:start
+php artisan queue:work
+php artisan schedule:work
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Set the `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` consistently for the Laravel server and browser. Replace the example secret, configure `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME`, and `REVERB_ALLOWED_ORIGINS` for the deployment hostname, and keep the Reverb server bound to an appropriate interface.
 
-## Contributing
+The scheduler runs the expired-pickup cancellation every minute and creates due-date reminders daily at 08:00. In production, configure one system cron entry to run `php artisan schedule:run` every minute. Keep queue workers running under a process manager and restart them after deployments.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Email and password recovery
 
-## Code of Conduct
+Password reset links are sent using Laravel's configured mail transport. The example environment uses the `log` mailer, which writes messages to the application log instead of delivering email. Configure a production SMTP or other supported mail transport in `.env` before relying on password recovery.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Optional AI assistant
 
-## Security Vulnerabilities
+The AI chat feature is disabled until an API key is configured. Set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` in `.env` to credentials and an endpoint for an OpenAI-compatible service. Keep the key server-side; do not add it to frontend variables or commit it. The application limits AI chat requests and scopes library tools to the signed-in member.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Production deployment
 
-## License
+1. Configure production database, mail, filesystem, Reverb, queue, and (if enabled) AI environment values. Use a unique `APP_KEY`, set `APP_ENV=production`, `APP_DEBUG=false`, and the HTTPS `APP_URL`.
+2. Install dependencies and build assets:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+   ```sh
+   composer install --no-dev --optimize-autoloader
+   npm ci
+   npm run build
+   ```
+
+3. Apply migrations and prepare Laravel:
+
+   ```sh
+   php artisan migrate --force
+   php artisan storage:link
+   php artisan optimize
+   ```
+
+4. Keep `storage/app/private` available to the application and protected from public web access; ebook PDFs are served through authenticated routes. Back up uploaded ebook and cover files along with the database.
+5. Run the queue worker and Reverb under a process supervisor, and configure the scheduler cron entry described above.
+6. Create and protect an administrator account. The sample seeder creates `admin@gmail.com` with `admin123` only if that email does not already exist. Avoid seeding production with demo data unless that behavior is intended.
+
+## Verification
+
+Run the backend tests, TypeScript check, and production frontend build with:
+
+```sh
+php artisan test
+npm run typecheck
+npm run build
+```

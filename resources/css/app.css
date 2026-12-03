@@ -4,6 +4,88 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-sky-50: #eff8f5;
+    --color-sky-100: #dcefe8;
+    --color-sky-200: #c1e1d5;
+    --color-sky-300: #98cdbb;
+    --color-sky-400: #67b29a;
+    --color-sky-500: #419580;
+    --color-sky-600: #307966;
+    --color-sky-700: #255f52;
+    --color-sky-800: #1d4b42;
+    --color-sky-900: #173c36;
+    --color-sky-950: #0c2824;
+}
+
+:root {
+    color-scheme: light;
+    --color-ink: #172b3a;
+    --color-muted: #64748b;
+    --color-accent: #307966;
+}
+
+body {
+    min-width: 320px;
+    background:
+        radial-gradient(ellipse at 10% 0%, rgb(220 239 232 / 38%), transparent 34rem),
+        #f5f7f8;
+    color: var(--color-ink);
+}
+
+@layer base {
+    ::selection {
+        background: #ccece6;
+        color: #123b38;
+    }
+
+    :focus-visible {
+        outline: 3px solid rgb(20 125 114 / 45%);
+        outline-offset: 2px;
+    }
+
+    input,
+    select,
+    textarea {
+        accent-color: var(--color-accent);
+    }
+
+    button,
+    a {
+        -webkit-tap-highlight-color: transparent;
+    }
+}
+
+@layer components {
+    .glass-card {
+        border: 1px solid #e0e9e5;
+        border-radius: 20px;
+        background: linear-gradient(155deg, #ffffff 0%, #fbfdfc 100%);
+        padding: 20px;
+        box-shadow: 0 3px 12px rgb(22 42 56 / 4%);
+    }
+
+    .auth-page {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse at 12% 18%, rgb(193 225 213 / 58%), transparent 28rem),
+            radial-gradient(ellipse at 88% 82%, rgb(220 239 232 / 76%), transparent 30rem),
+            #f5f7f8;
+    }
+
+    .auth-card {
+        border-color: rgb(255 255 255 / 90%);
+        border-radius: 24px;
+        box-shadow: 0 24px 70px rgb(23 60 54 / 10%);
+    }
+
+    .data-row {
+        transition: background-color 150ms ease;
+    }
+
+    .data-row:hover {
+        background-color: #f7faf8;
+    }
 }
