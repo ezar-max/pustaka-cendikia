@@ -1,12 +1,26 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactElement } from 'react';
+import AdminPageHeader from '../../../Components/AdminPageHeader';
+import DataTable, { type DataTableColumn } from '../../../Components/DataTable';
 import Pagination, { type PaginationLink } from '../../../Components/Pagination';
+import StatusBadge from '../../../Components/StatusBadge';
 import AdminLayout from '../../../Layouts/AdminLayout';
+
+type LoanHistoryRow = {
+    id: number;
+    code: string;
+    book: string;
+    status: string;
+    requestedAt: string | null;
+    dueAt: string | null;
+    returnedAt: string | null;
+    fineAmount: number;
+};
 
 type UserHistoryProps = {
     user: { id: number; username: string; nis: string | null; email: string; role: string; isActive: boolean };
     loans: {
-        data: { id: number; code: string; book: string; status: string; requestedAt: string | null; dueAt: string | null; returnedAt: string | null; fineAmount: number }[];
+        data: LoanHistoryRow[];
         links: PaginationLink[];
     };
 };
@@ -15,38 +29,105 @@ const formatDate = (date: string | null): string =>
     date ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(date)) : '—';
 
 export default function AdminUserShow({ user, loans }: UserHistoryProps): ReactElement {
+    const columns: DataTableColumn<LoanHistoryRow>[] = [
+        {
+            key: 'code',
+            label: 'Kode',
+            render: (loan) => <span className="font-mono text-xs font-semibold text-sky-800">{loan.code}</span>,
+        },
+        {
+            key: 'book',
+            label: 'Judul buku',
+            render: (loan) => <span className="font-semibold text-slate-900">{loan.book}</span>,
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            render: (loan) => <StatusBadge status={loan.status} />,
+        },
+        {
+            key: 'requestedAt',
+            label: 'Diajukan',
+            render: (loan) => <span className="text-slate-600 tabular-nums">{formatDate(loan.requestedAt)}</span>,
+        },
+        {
+            key: 'dueAt',
+            label: 'Jatuh tempo',
+            render: (loan) => <span className="text-slate-600 tabular-nums">{formatDate(loan.dueAt)}</span>,
+        },
+        {
+            key: 'returnedAt',
+            label: 'Dikembalikan',
+            render: (loan) => <span className="text-slate-600 tabular-nums">{formatDate(loan.returnedAt)}</span>,
+        },
+        {
+            key: 'fineAmount',
+            label: 'Denda',
+            align: 'right',
+            render: (loan) =>
+                loan.fineAmount > 0 ? (
+                    <span className="font-semibold text-rose-700 tabular-nums">
+                        Rp{loan.fineAmount.toLocaleString('id-ID')}
+                    </span>
+                ) : (
+                    <span className="text-slate-400">—</span>
+                ),
+        },
+    ];
+
     return (
         <>
             <Head title={`Riwayat ${user.username}`} />
             <AdminLayout>
-                <main className="mx-auto max-w-5xl">
-                    <Link className="text-sm font-semibold text-sky-800 hover:underline" href="/admin/pengguna">Kembali ke pengguna</Link>
-                    <section className="glass-card mt-4">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
+                <main className="mx-auto max-w-6xl">
+                    <AdminPageHeader
+                        actions={
+                            <Link
+                                className="inline-flex min-h-11 items-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900"
+                                href={`/admin/pengguna/${user.id}/ubah`}
+                            >
+                                Ubah akun
+                            </Link>
+                        }
+                        backHref="/admin/pengguna"
+                        backLabel="Kembali ke daftar pengguna"
+                        eyebrow="Profil & riwayat anggota"
+                        title={user.username}
+                    />
+
+                    <section className="glass-card mt-6 flex flex-wrap items-center justify-between gap-5 p-6">
+                        <div className="flex items-center gap-4">
+                            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-lg font-semibold text-sky-800 ring-1 ring-inset ring-sky-200/80">
+                                {user.username.slice(0, 1).toUpperCase()}
+                            </span>
                             <div>
-                                <p className="text-sm font-semibold text-sky-800">Riwayat anggota</p>
-                                <h1 className="mt-1 text-2xl font-bold text-slate-950">{user.username}</h1>
-                                <p className="mt-2 text-sm text-slate-600">{user.email} · {user.nis ? `NIS ${user.nis}` : 'Tanpa NIS'}</p>
-                                <p className="mt-1 text-sm text-slate-600">{user.role === 'admin' ? 'Admin' : 'Pengguna'} · {user.isActive ? 'Aktif' : 'Nonaktif'}</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <StatusBadge status={user.isActive ? 'aktif' : 'nonaktif'} />
+                                    <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+                                        {user.role === 'admin' ? 'Admin' : 'Pengguna'}
+                                    </span>
+                                </div>
+                                <p className="mt-2 text-sm text-slate-600">
+                                    {user.email} · {user.nis ? `NIS ${user.nis}` : 'Tanpa NIS'}
+                                </p>
                             </div>
-                            <Link className="inline-flex min-h-11 items-center rounded-xl border border-sky-200 px-4 text-sm font-semibold text-sky-900" href={`/admin/pengguna/${user.id}/ubah`}>Ubah akun</Link>
                         </div>
                     </section>
-                    <section className="mt-6 grid gap-3">
-                        <h2 className="text-xl font-bold text-slate-950">Riwayat peminjaman</h2>
-                        {loans.data.map((loan) => (
-                            <article className="glass-card flex flex-wrap justify-between gap-3" key={loan.id}>
-                                <div>
-                                    <p className="text-xs font-semibold text-sky-800">{loan.code}</p>
-                                    <h3 className="mt-1 font-bold text-slate-900">{loan.book}</h3>
-                                    <p className="mt-1 text-sm text-slate-600">Status: {loan.status} · Diajukan {formatDate(loan.requestedAt)}</p>
-                                    {loan.dueAt && <p className="mt-1 text-sm text-slate-600">Jatuh tempo {formatDate(loan.dueAt)} · Dikembalikan {formatDate(loan.returnedAt)}</p>}
-                                </div>
-                                {loan.fineAmount > 0 && <p className="text-sm font-semibold text-red-700">Denda Rp{loan.fineAmount.toLocaleString('id-ID')}</p>}
-                            </article>
-                        ))}
-                        {loans.data.length === 0 && <div className="glass-card py-10 text-center text-sm text-slate-600">Belum ada riwayat peminjaman.</div>}
-                        <Pagination links={loans.links} />
+
+                    <section className="mt-6 space-y-3">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Riwayat peminjaman</h2>
+                            <p className="text-sm text-slate-500">Daftar lengkap pengajuan dan sirkulasi buku milik anggota ini.</p>
+                        </div>
+                        <DataTable
+                            columns={columns}
+                            emptyMessage="Anggota ini belum pernah mengajukan peminjaman buku fisik."
+                            emptyTitle="Belum ada riwayat peminjaman"
+                            rows={loans.data}
+                        />
+                        <div className="pt-2">
+                            <Pagination links={loans.links} />
+                        </div>
                     </section>
                 </main>
             </AdminLayout>

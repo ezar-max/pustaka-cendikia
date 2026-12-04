@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
-use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\BookController as AdminBookController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ChatController as AdminChatController;
@@ -11,7 +10,6 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StatisticsController as AdminStatisticsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AiChatController;
-use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -64,8 +62,8 @@ Route::middleware(['auth', 'role:admin,pengguna'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:pengguna'])->group(function (): void {
-    Route::get('/dashboard', [BookController::class, 'index'])->name('dashboard');
-    Route::get('/pengumuman', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::get('/dashboard', [BookController::class, 'dashboard'])->name('dashboard');
+    Route::get('/koleksi', [BookController::class, 'index'])->name('books.index');
     Route::get('/buku/{book}', [BookController::class, 'show'])->name('books.show');
     Route::get('/peminjaman/riwayat', [LoanController::class, 'history'])->name('loans.history');
     Route::get('/peminjaman', [LoanController::class, 'index'])->name('loans.index');
@@ -90,11 +88,6 @@ Route::prefix('admin')
     ->middleware(['auth', 'role:admin', 'admin.activity'])
     ->group(function (): void {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
-        Route::get('/pengumuman', [AdminAnnouncementController::class, 'index'])->name('pengumuman.index');
-        Route::post('/pengumuman', [AdminAnnouncementController::class, 'store'])->name('pengumuman.store');
-        Route::put('/pengumuman/{announcement}', [AdminAnnouncementController::class, 'update'])->name('pengumuman.update');
-        Route::post('/pengumuman/{announcement}/publish', [AdminAnnouncementController::class, 'publish'])->name('pengumuman.publish');
-        Route::delete('/pengumuman/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('pengumuman.destroy');
         Route::get('/pengaturan', [AdminSettingsController::class, 'index'])->name('pengaturan.index');
         Route::put('/pengaturan', [AdminSettingsController::class, 'update'])->name('pengaturan.update');
         Route::get('/aktivitas', [AdminActivityLogController::class, 'index'])->name('aktivitas.index');

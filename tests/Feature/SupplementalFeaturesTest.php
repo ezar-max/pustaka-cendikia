@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Announcement;
 use App\Models\Book;
 use App\Models\Loan;
 use App\Models\User;
@@ -18,33 +17,13 @@ class SupplementalFeaturesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_manage_announcements_and_only_published_items_are_visible(): void
+    public function test_announcement_routes_are_not_available(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
         $user = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($admin)->post('/admin/pengumuman', [
-            'title' => 'Jadwal libur',
-            'body' => 'Perpustakaan tutup.',
-        ])->assertRedirect();
-
-        $announcement = Announcement::query()->firstOrFail();
-        $this->assertNull($announcement->published_at);
-        $this->assertDatabaseHas('activity_logs', [
-            'user_id' => $admin->id,
-            'action' => 'admin.pengumuman.store',
-            'subject_type' => null,
-        ]);
-
-        $this->actingAs($user)->get('/pengumuman')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->has('announcements.data', 0));
-
-        $this->actingAs($admin)->post("/admin/pengumuman/{$announcement->id}/publish")->assertRedirect();
-
-        $this->actingAs($user)->get('/pengumuman')
-            ->assertInertia(fn (Assert $page) => $page->has('announcements.data', 1)
-                ->where('announcements.data.0.title', 'Jadwal libur'));
+        $this->actingAs($user)->get('/pengumuman')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/pengumuman')->assertNotFound();
     }
 
     public function test_admin_can_update_validated_library_settings(): void

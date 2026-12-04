@@ -1,11 +1,65 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import type { ReactElement, ReactNode } from 'react';
-import { useState } from 'react';
+import type { FormEvent, ReactElement, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type MenuItem = {
     label: string;
     href: string;
+    icon?: NavIconName;
 };
+
+type MenuGroup = {
+    title: string;
+    items: MenuItem[];
+};
+
+type NavIconName =
+    | 'home'
+    | 'books'
+    | 'loan'
+    | 'history'
+    | 'heart'
+    | 'chat'
+    | 'ai'
+    | 'profile'
+    | 'dashboard'
+    | 'category'
+    | 'users'
+    | 'settings'
+    | 'activity'
+    | 'close';
+
+function NavIcon({ name, className = 'h-5 w-5' }: { name: NavIconName; className?: string }): ReactElement {
+    const commonProps = {
+        'aria-hidden': true,
+        className,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeLinecap: 'round' as const,
+        strokeLinejoin: 'round' as const,
+        strokeWidth: 1.8,
+        viewBox: '0 0 24 24',
+    };
+
+    const paths: Record<NavIconName, ReactNode> = {
+        home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5M9 21v-7h6v7" /></>,
+        books: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V5H6.5A2.5 2.5 0 0 0 4 7.5v12Z" /><path d="M4 19.5v-12M8 7h8" /></>,
+        loan: <><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M8 8V6a4 4 0 0 1 8 0v2M12 12v4M10 14h4" /></>,
+        history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></>,
+        heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />,
+        chat: <><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" /><path d="M8 9h8M8 13h5" /></>,
+        ai: <><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1-4.1-1.4 4.1-1.4L12 3Z" /><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15ZM5 13l.7 2L8 16l-2.3.8L5 19l-.7-2.2L2 16l2.3-1L5 13Z" /></>,
+        profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+        dashboard: <><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /></>,
+        category: <><rect width="6" height="6" x="4" y="4" rx="1" /><rect width="6" height="6" x="14" y="4" rx="1" /><rect width="6" height="6" x="4" y="14" rx="1" /><rect width="6" height="6" x="14" y="14" rx="1" /></>,
+        users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+        settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14H6v-2.6h.4A1.7 1.7 0 0 0 8 10.4a1.7 1.7 0 0 0-.3-1.9L7.6 8l1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 12.4 5v-.2H15V5a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14H21a1.7 1.7 0 0 0-1.6 1Z" /></>,
+        activity: <><path d="M3 12h4l2-5 4 10 2-5h6" /></>,
+        close: <><path d="m18 6-12 12M6 6l12 12" /></>,
+    };
+
+    return <svg {...commonProps}>{paths[name]}</svg>;
+}
 
 type SharedProps = {
     auth: {
@@ -21,36 +75,139 @@ type LibraryLayoutProps = {
 };
 
 const userMenu: MenuItem[] = [
-    { label: 'Beranda', href: '/dashboard' },
-    { label: 'Koleksi Buku', href: '/dashboard#koleksi' },
-    { label: 'Peminjaman', href: '/peminjaman' },
-    { label: 'Riwayat', href: '/peminjaman/riwayat' },
-    { label: 'Favorit', href: '/favorit' },
-    { label: 'Pengumuman', href: '/pengumuman' },
-    { label: 'Chat Admin', href: '/chat-admin' },
-    { label: 'Chat AI', href: '/chat-ai' },
-    { label: 'Profil', href: '/profil' },
+    { label: 'Beranda', href: '/dashboard', icon: 'home' },
+    { label: 'Koleksi Buku', href: '/koleksi', icon: 'books' },
+    { label: 'Peminjaman', href: '/peminjaman', icon: 'loan' },
+    { label: 'Riwayat', href: '/peminjaman/riwayat', icon: 'history' },
+    { label: 'Favorit', href: '/favorit', icon: 'heart' },
+    { label: 'Chat Admin', href: '/chat-admin', icon: 'chat' },
+    { label: 'Chat AI', href: '/chat-ai', icon: 'ai' },
+    { label: 'Profil', href: '/profil', icon: 'profile' },
 ];
 
-const adminMenu: MenuItem[] = [
+const adminMenuGroups: MenuGroup[] = [
+    {
+        title: 'Ringkasan',
+        items: [
+            { label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
+            { label: 'Statistik', href: '/admin/statistik', icon: 'activity' },
+        ],
+    },
+    {
+        title: 'Koleksi & Sirkulasi',
+        items: [
+            { label: 'Buku', href: '/admin/buku', icon: 'books' },
+            { label: 'Kategori', href: '/admin/kategori', icon: 'category' },
+            { label: 'Peminjaman', href: '/admin/peminjaman', icon: 'loan' },
+            { label: 'Pengguna', href: '/admin/pengguna', icon: 'users' },
+        ],
+    },
+    {
+        title: 'Komunikasi & Konten',
+        items: [
+            { label: 'Chat', href: '/admin/chat', icon: 'chat' },
+        ],
+    },
+    {
+        title: 'Sistem',
+        items: [
+            { label: 'Pengaturan', href: '/admin/pengaturan', icon: 'settings' },
+            { label: 'Log Aktivitas', href: '/admin/aktivitas', icon: 'activity' },
+        ],
+    },
+];
+
+const adminMobileBottomMenu: MenuItem[] = [
     { label: 'Dashboard', href: '/admin/dashboard' },
-    { label: 'Statistik', href: '/admin/statistik' },
     { label: 'Buku', href: '/admin/buku' },
-    { label: 'Kategori', href: '/admin/kategori' },
-    { label: 'Pengguna', href: '/admin/pengguna' },
     { label: 'Peminjaman', href: '/admin/peminjaman' },
     { label: 'Chat', href: '/admin/chat' },
-    { label: 'Pengumuman', href: '/admin/pengumuman' },
-    { label: 'Pengaturan', href: '/admin/pengaturan' },
-    { label: 'Log Aktivitas', href: '/admin/aktivitas' },
+];
+
+const userFooterMenu: MenuItem[] = [
+    { label: 'Beranda', href: '/dashboard', icon: 'home' },
+    { label: 'Koleksi Buku', href: '/koleksi', icon: 'books' },
+    { label: 'Riwayat Peminjaman', href: '/peminjaman/riwayat', icon: 'history' },
+    { label: 'Favorit', href: '/favorit', icon: 'heart' },
 ];
 
 export default function LibraryLayout({ children, role }: LibraryLayoutProps): ReactElement {
     const { props, url } = usePage<SharedProps>();
     const [menuOpen, setMenuOpen] = useState(false);
-    const menu = role === 'admin' ? adminMenu : userMenu;
+    const [search, setSearch] = useState(new URLSearchParams(url.split('?')[1] ?? '').get('q') ?? '');
+    const [footerVisible, setFooterVisible] = useState(true);
+    const [navbarVisible, setNavbarVisible] = useState(true);
+    const [chatMenuOpen, setChatMenuOpen] = useState(false);
+    const chatMenuButtonRef = useRef<HTMLButtonElement>(null);
     const activePath = url.split('?')[0];
     const username = props.auth?.user?.username ?? 'Akun';
+    const unreadNotifications = props.notificationCount ?? 0;
+
+    useEffect(() => {
+        setSearch(new URLSearchParams(url.split('?')[1] ?? '').get('q') ?? '');
+        setChatMenuOpen(false);
+    }, [url]);
+
+    useEffect(() => {
+        if (!chatMenuOpen) {
+            return;
+        }
+
+        const handleKeyDown = (event: KeyboardEvent): void => {
+            if (event.key === 'Escape') {
+                setChatMenuOpen(false);
+                chatMenuButtonRef.current?.focus();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [chatMenuOpen]);
+
+    useEffect(() => {
+        if (role !== 'pengguna') {
+            return;
+        }
+
+        let previousScrollY = window.scrollY;
+
+        const handleScroll = (): void => {
+            const currentScrollY = window.scrollY;
+            const scrollDelta = currentScrollY - previousScrollY;
+
+            if (Math.abs(scrollDelta) < 6) {
+                return;
+            }
+
+            setFooterVisible(currentScrollY < 80 || scrollDelta < 0);
+            setNavbarVisible(currentScrollY < 80 || scrollDelta < 0);
+            previousScrollY = currentScrollY;
+        };
+
+        window.addEventListener('scroll', handleScroll, { passive: true });
+
+        return () => {
+            window.removeEventListener('scroll', handleScroll);
+        };
+    }, [role]);
+
+    const submitSearch = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+        const currentQuery = new URLSearchParams(url.split('?')[1] ?? '');
+
+        router.get(
+            '/koleksi',
+            {
+                q: search,
+                category: activePath === '/koleksi' ? currentQuery.get('category') ?? '' : '',
+                type: activePath === '/koleksi' ? currentQuery.get('type') ?? '' : '',
+            },
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
+    };
 
     const isActive = (href: string): boolean => {
         if (href.includes('#')) {
@@ -61,42 +218,55 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
         return activePath === path || (path !== '/dashboard' && activePath.startsWith(`${path}/`));
     };
 
-    const renderLinks = (closeMenu = false): ReactElement[] =>
-        menu.map((item) => (
+    const renderNavItem = (item: MenuItem, closeMenu = false): ReactElement => {
+        const active = isActive(item.href);
+
+        return (
             <Link
-                aria-current={isActive(item.href) ? 'page' : undefined}
-                className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
-                    isActive(item.href)
-                        ? 'bg-white/10 text-white'
-                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                aria-current={active ? 'page' : undefined}
+                className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
+                    active
+                        ? 'bg-white text-sky-950 shadow-sm ring-1 ring-sky-100/80'
+                        : 'text-sky-100/80 hover:bg-white/[0.08] hover:text-white'
                 }`}
                 href={item.href}
                 key={item.href}
                 onClick={closeMenu ? () => setMenuOpen(false) : undefined}
             >
-                <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
-                        isActive(item.href) ? 'bg-amber-300' : 'bg-slate-600 group-hover:bg-slate-400'
-                    }`}
-                />
-                <span>{item.label}</span>
+                {item.icon && (
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                        active ? 'bg-sky-100 text-sky-700' : 'text-sky-200/80 group-hover:text-white'
+                    }`}>
+                        <NavIcon name={item.icon} className="h-[18px] w-[18px]" />
+                    </span>
+                )}
+                <span className="truncate">{item.label}</span>
             </Link>
-        ));
+        );
+    };
 
-    const logoutButton = (
-        <button
-            className={`min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold transition-colors ${
-                role === 'admin'
-                    ? 'text-slate-300 hover:bg-white/5 hover:text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-            }`}
-            onClick={() => router.post('/logout')}
-            type="button"
-        >
-            Keluar
-        </button>
-    );
+    const renderNavigation = (closeMenu = false): ReactNode => {
+        if (role === 'admin') {
+            return (
+                <div className="space-y-5">
+                    {adminMenuGroups.map((group) => (
+                        <div key={group.title}>
+                            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-sky-100/45">
+                                {group.title}
+                            </p>
+                            <div className="space-y-0.5">
+                                {group.items.map((item) => renderNavItem(item, closeMenu))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        return <div className="space-y-1">{userMenu.map((item) => renderNavItem(item, closeMenu))}</div>;
+    };
+
+    const bottomMenu = role === 'admin' ? adminMobileBottomMenu : userMenu.slice(0, 4);
 
     return (
         <div className="min-h-dvh">
@@ -106,102 +276,160 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
             >
                 Lewati ke konten utama
             </a>
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-sky-950 px-4 py-6 text-white shadow-xl shadow-slate-950/10 lg:flex">
-                <Link className="flex items-center gap-3 px-2" href={role === 'admin' ? '/admin/dashboard' : '/dashboard'}>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm shadow-black/10">
+            {role === 'admin' && (
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sky-800/60 bg-sky-950 px-3.5 py-5 text-white shadow-2xl shadow-sky-950/20 lg:flex">
+                <Link className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 transition hover:bg-white/[0.10]" href={role === 'admin' ? '/admin/dashboard' : '/dashboard'}>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm shadow-black/15">
                         <img alt="" className="h-full w-full rounded-lg object-contain" src="/images/pustaka-cendikia-logo.jpeg" />
                     </span>
-                    <span>
-                        <span className="block text-sm font-semibold tracking-wide text-white">Pustaka Cendikia</span>
-                        <span className="mt-0.5 block text-xs text-slate-400">{role === 'admin' ? 'Administrasi' : 'Portal anggota'}</span>
+                    <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold tracking-tight text-white">Pustaka Cendikia</span>
+                        <span className="mt-0.5 block text-[11px] font-medium text-sky-200/75">
+                            {role === 'admin' ? 'Panel Administrasi' : 'Portal Anggota'}
+                        </span>
                     </span>
                 </Link>
-                <nav aria-label="Menu utama" className="mt-9 flex-1 space-y-1 overflow-y-auto">
-                    {renderLinks()}
+                <nav aria-label="Menu utama" className="mt-5 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {renderNavigation()}
                 </nav>
-                <div className={`space-y-2 border-t pt-4 ${role === 'admin' ? 'border-white/10' : 'border-slate-200'}`}>
+                <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
                     <Link
-                        className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-sm transition-colors ${
-                            role === 'admin'
-                                ? 'text-slate-300 hover:bg-white/5 hover:text-white'
-                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+                        aria-current={isActive('/notifikasi') ? 'page' : undefined}
+                        className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium transition-colors ${
+                            isActive('/notifikasi')
+                                ? 'bg-white text-sky-950'
+                                : 'text-sky-100/75 hover:bg-white/[0.06] hover:text-white'
                         }`}
                         href="/notifikasi"
                     >
                         <span>Notifikasi</span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                            role === 'admin' ? 'bg-white/10 text-slate-200' : 'bg-slate-100 text-slate-700'
-                        }`}>
-                            {props.notificationCount ?? 0}
+                        <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                                unreadNotifications > 0
+                                    ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-accent/40'
+                                    : 'bg-white/10 text-sky-100/70'
+                            }`}
+                        >
+                            {unreadNotifications}
                         </span>
                     </Link>
                     <Link
-                        className={`flex min-h-12 items-center gap-3 rounded-xl px-3 transition-colors ${
-                            role === 'admin' ? 'hover:bg-white/5' : 'hover:bg-slate-100'
+                        aria-current={isActive('/profil') ? 'page' : undefined}
+                        className={`mt-1 flex min-h-14 items-center gap-3 rounded-2xl border px-3 transition-colors ${
+                            isActive('/profil') ? 'border-sky-300/40 bg-white text-sky-950' : 'border-white/10 bg-white/[0.05] hover:bg-white/[0.09]'
                         }`}
                         href="/profil"
                     >
-                        <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ${
-                            role === 'admin' ? 'bg-slate-700 text-slate-100' : 'bg-slate-200 text-slate-700'
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                            isActive('/profil') ? 'bg-sky-100 text-sky-800' : 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/25'
                         }`}>
                             {username.slice(0, 1).toUpperCase()}
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className={`block truncate text-sm font-semibold ${role === 'admin' ? 'text-white' : 'text-slate-800'}`}>
+                            <span className={`block truncate text-sm font-semibold ${isActive('/profil') ? 'text-sky-950' : 'text-white'}`}>
                                 {username}
                             </span>
-                            <span className={`mt-0.5 block text-xs ${role === 'admin' ? 'text-slate-400' : 'text-slate-500'}`}>
+                            <span className={`block text-[11px] ${isActive('/profil') ? 'text-sky-700' : 'text-sky-200/70'}`}>
                                 {role === 'admin' ? 'Administrator' : 'Anggota'}
                             </span>
                         </span>
                     </Link>
-                    {logoutButton}
+                    <button
+                        className="min-h-10 w-full rounded-xl px-3 text-left text-sm font-medium text-sky-100/75 transition-colors hover:bg-white/[0.07] hover:text-white"
+                        onClick={() => router.post('/logout')}
+                        type="button"
+                    >
+                        Keluar
+                    </button>
                 </div>
             </aside>
+            )}
 
-            <div className="lg:pl-64">
-                <header className="sticky top-0 z-20 flex min-h-[4.25rem] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:hidden">
+            <div className={role === 'admin' ? 'lg:pl-64' : ''}>
+                {role === 'admin' ? (
+                <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:hidden">
                     <Link className="flex items-center gap-2.5 font-semibold text-slate-900" href={role === 'admin' ? '/admin/dashboard' : '/dashboard'}>
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white p-0.5 ring-1 ring-slate-200">
                             <img alt="" className="h-full w-full rounded-md object-contain" src="/images/pustaka-cendikia-logo.jpeg" />
                         </span>
-                        Pustaka Cendikia
+                        <span className="text-sm font-semibold tracking-tight sm:text-base">Pustaka Cendikia</span>
                     </Link>
                     <button
                         aria-expanded={menuOpen}
                         aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
-                        className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
                         onClick={() => setMenuOpen((isOpen) => !isOpen)}
                         type="button"
                     >
-                        <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">
-                            {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
-                        </svg>
                         {menuOpen ? 'Tutup' : 'Menu'}
                     </button>
                 </header>
-                {menuOpen && (
-                    <div className="fixed inset-x-0 top-[4.25rem] z-40 max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-b border-slate-200 bg-white p-4 shadow-xl lg:hidden">
-                        <nav aria-label="Menu utama" className="grid gap-1 rounded-xl bg-sky-950 p-3">
-                            {renderLinks(true)}
-                            <Link
-                                className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
-                                href="/notifikasi"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                <span>Notifikasi</span>
-                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{props.notificationCount ?? 0}</span>
-                            </Link>
-                            <Link
-                                className="flex min-h-11 items-center rounded-xl px-3 text-sm text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
-                                href="/profil"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Profil · {username}
-                            </Link>
-                            <div className="border-t border-white/10 pt-2">
+                ) : (
+                <header className={`sticky top-3 z-20 mx-3 mt-3 rounded-[9999px] border border-white/80 bg-white/75 shadow-lg shadow-sky-950/5 backdrop-blur-xl transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none sm:mx-6 lg:mx-auto lg:max-w-[80rem] ${
+                    navbarVisible ? 'translate-y-0 opacity-100' : '-translate-y-[calc(100%+1rem)] pointer-events-none opacity-0'
+                }`}>
+                    <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+                        <Link className="flex shrink-0 items-center gap-2.5 font-semibold text-slate-950" href="/dashboard">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-100">
+                                <img alt="" className="h-full w-full rounded-lg object-contain" src="/images/pustaka-cendikia-logo.jpeg" />
+                            </span>
+                            <span className="hidden text-base font-bold tracking-tight sm:block">Pustaka Cendikia</span>
+                        </Link>
+                        <form className="mx-auto flex min-w-0 max-w-xl flex-1" onSubmit={submitSearch}>
+                            <label className="sr-only" htmlFor="global-book-search">Cari buku</label>
+                            <div className="relative w-full">
+                                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                                    <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">
+                                        <circle cx="11" cy="11" r="7" />
+                                        <path d="m20 20-4-4" />
+                                    </svg>
+                                </span>
+                                <input
+                                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100"
+                                    id="global-book-search"
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    placeholder="Cari judul atau penulis..."
+                                    value={search}
+                                />
+                            </div>
+                        </form>
+                        <Link
+                            aria-label="Buka profil"
+                            className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-sky-100 bg-white px-1.5 pr-3 text-slate-800 shadow-sm transition hover:border-sky-200 hover:bg-sky-50 sm:px-2"
+                            href="/profil"
+                        >
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-xs font-bold text-sky-800">
+                                {username.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="hidden max-w-28 truncate text-sm font-semibold sm:block">{username}</span>
+                        </Link>
+                    </div>
+                </header>
+                )}
+                {role === 'admin' && menuOpen && (
+                    <div className="fixed inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md lg:hidden">
+                        <nav aria-label="Menu utama" className="rounded-2xl bg-sky-950 p-3.5 text-white">
+                            {renderNavigation(true)}
+                            <div className="mt-4 space-y-1 border-t border-white/10 pt-3">
+                                <Link
+                                    className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-sky-100/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                    href="/notifikasi"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    <span>Notifikasi</span>
+                                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                                        unreadNotifications > 0 ? 'bg-accent text-accent-foreground' : 'bg-white/10'
+                                    }`}>{unreadNotifications}</span>
+                                </Link>
+                                <Link
+                                    className="flex min-h-11 items-center rounded-xl px-3 text-sm text-sky-100/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                    href="/profil"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    Profil · {username}
+                                </Link>
                                 <button
-                                    className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+                                    className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-sky-100/80 transition-colors hover:bg-white/[0.06] hover:text-white"
                                     onClick={() => router.post('/logout')}
                                     type="button"
                                 >
@@ -212,34 +440,112 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                     </div>
                 )}
                 <div
-                    className="min-h-[calc(100dvh-4.25rem)] px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-8 lg:min-h-dvh lg:px-8 lg:py-9 lg:pb-10"
+                    className={`mx-auto min-h-[calc(100dvh-4rem)] px-4 py-6 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-8 lg:min-h-dvh lg:px-10 lg:py-9 ${
+                        role === 'admin' ? 'lg:pb-12' : 'max-w-7xl'
+                    }`}
                     id="main-content"
                     tabIndex={-1}
                 >
                     {(props.flash?.success || props.flash?.status) && (
-                        <div className="mx-auto mb-6 max-w-7xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900" role="status">
-                            {props.flash.success ?? props.flash.status}
+                        <div
+                            className="mx-auto mb-6 flex max-w-7xl items-center gap-3 rounded-xl border border-sky-200/80 border-l-4 border-l-sky-600 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-sm"
+                            role="status"
+                        >
+                            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-sky-600" />
+                            <span>{props.flash.success ?? props.flash.status}</span>
                         </div>
                     )}
                     {children}
                 </div>
                 <nav
                     aria-label="Navigasi bawah"
-                    className="fixed inset-x-0 bottom-0 z-30 grid min-h-16 grid-cols-4 border-t border-slate-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
+                    className={`fixed z-30 transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none ${
+                        role === 'admin'
+                            ? 'inset-x-0 bottom-0 grid min-h-16 grid-cols-4 border-t border-slate-200/80 bg-white/92 px-1 pb-[env(safe-area-inset-bottom)] shadow-lg shadow-slate-900/5 backdrop-blur-md lg:hidden'
+                            : 'left-3 right-auto bottom-[calc(0.75rem+env(safe-area-inset-bottom))] grid min-h-16 w-[calc(100%-5.5rem)] max-w-lg grid-cols-4 rounded-[9999px] border border-slate-200/80 bg-white/92 px-3 py-1.5 shadow-lg shadow-slate-900/10 ring-1 ring-white/80 backdrop-blur-xl backdrop-saturate-150 sm:left-1/2 sm:w-[calc(100%-10rem)] sm:-translate-x-1/2 md:w-[calc(100%-1.5rem)]'
+                    } ${
+                        role === 'pengguna' && !footerVisible
+                            ? 'translate-y-[calc(100%+1rem)] pointer-events-none opacity-0'
+                            : 'translate-y-0 opacity-100'
+                    }`}
                 >
-                    {menu.slice(0, 4).map((item) => (
+                    {(role === 'admin' ? bottomMenu : userFooterMenu).map((item) => (
                         <Link
+                            aria-label={item.label}
                             aria-current={isActive(item.href) ? 'page' : undefined}
-                            className={`relative flex min-h-16 min-w-0 items-center justify-center px-1 text-center text-xs font-semibold transition-colors after:absolute after:inset-x-3 after:top-0 after:h-0.5 after:rounded-full after:transition-colors ${
-                                isActive(item.href) ? 'text-sky-800' : 'text-slate-500 hover:text-slate-800'
-                            } ${isActive(item.href) ? 'after:bg-sky-700' : 'after:bg-transparent'}`}
+                            className={`relative flex min-h-14 min-w-0 items-center justify-center text-slate-500 transition-colors hover:text-sky-800 ${
+                                isActive(item.href) ? 'text-sky-800' : ''
+                            }`}
                             href={item.href}
                             key={item.href}
                         >
-                            <span className="line-clamp-2">{item.label}</span>
+                            {role === 'pengguna' && item.icon && (
+                                <span className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+                                    isActive(item.href) ? 'bg-sky-100/90 text-sky-700 shadow-sm' : ''
+                                }`}>
+                                    <NavIcon name={item.icon} className="h-5 w-5" />
+                                </span>
+                            )}
+                            {role === 'admin' && <span className="line-clamp-1 text-center text-xs font-semibold">{item.label}</span>}
                         </Link>
                     ))}
                 </nav>
+                {role === 'pengguna' && (
+                    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3 z-40">
+                        <button
+                            aria-controls="user-chat-menu"
+                            aria-expanded={chatMenuOpen}
+                            aria-label={chatMenuOpen ? 'Tutup pilihan chat' : 'Buka pilihan chat'}
+                            className="flex h-14 w-14 min-h-14 min-w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl shadow-sky-900/25 transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            onClick={() => setChatMenuOpen((isOpen) => !isOpen)}
+                            ref={chatMenuButtonRef}
+                            type="button"
+                        >
+                            <NavIcon
+                                className={`h-6 w-6 transition-transform duration-300 motion-reduce:transition-none ${chatMenuOpen ? 'rotate-90' : ''}`}
+                                name={chatMenuOpen ? 'close' : 'chat'}
+                            />
+                        </button>
+                        <div
+                            aria-label="Pilihan chat"
+                            aria-hidden={!chatMenuOpen}
+                            className={`absolute bottom-16 right-0 flex origin-bottom-right flex-col items-end gap-3 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                                chatMenuOpen
+                                    ? 'translate-y-0 scale-100 opacity-100'
+                                    : 'pointer-events-none translate-y-4 scale-95 opacity-0'
+                            }`}
+                            id="user-chat-menu"
+                            role="group"
+                        >
+                            <Link
+                                className="inline-flex min-h-12 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                href="/chat-admin"
+                                onClick={() => setChatMenuOpen(false)}
+                                tabIndex={chatMenuOpen ? 0 : -1}
+                            >
+                                <span className="rounded-xl border border-sky-100 bg-white px-3 py-2 text-sm font-semibold text-ink shadow-lg">
+                                    Chat Admin
+                                </span>
+                                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-sky-900/20 transition hover:bg-primary-hover">
+                                    <NavIcon className="h-5 w-5" name="chat" />
+                                </span>
+                            </Link>
+                            <Link
+                                className="inline-flex min-h-12 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                href="/chat-ai"
+                                onClick={() => setChatMenuOpen(false)}
+                                tabIndex={chatMenuOpen ? 0 : -1}
+                            >
+                                <span className="rounded-xl border border-sky-100 bg-white px-3 py-2 text-sm font-semibold text-ink shadow-lg">
+                                    Chat AI
+                                </span>
+                                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-primary shadow-lg ring-1 ring-sky-100 transition hover:bg-highlight">
+                                    <NavIcon className="h-5 w-5" name="ai" />
+                                </span>
+                            </Link>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

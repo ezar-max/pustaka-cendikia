@@ -2,9 +2,9 @@ import { Head } from '@inertiajs/react';
 import type { ReactElement } from 'react';
 
 const featuredBooks = [
-    { title: 'Laut Bercerita', author: 'Leila S. Chudori', category: 'Fiksi', color: 'from-rose-100 via-orange-50 to-orange-200' },
-    { title: 'Filosofi Teras', author: 'Henry Manampiring', category: 'Pengembangan Diri', color: 'from-emerald-100 via-white to-emerald-200' },
-    { title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer', category: 'Sastra', color: 'from-amber-100 via-yellow-50 to-amber-200' },
+    { title: 'Laut Bercerita', author: 'Leila S. Chudori', category: 'Fiksi', color: 'from-sky-100 via-white to-sky-300' },
+    { title: 'Filosofi Teras', author: 'Henry Manampiring', category: 'Pengembangan Diri', color: 'from-sky-100 via-white to-sky-200' },
+    { title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer', category: 'Sastra', color: 'from-sky-50 via-white to-sky-200' },
     { title: 'Atomic Habits', author: 'James Clear', category: 'Pengembangan Diri', color: 'from-slate-200 via-stone-50 to-slate-300' },
 ];
 
@@ -45,44 +45,44 @@ export default function Welcome(): ReactElement {
                 </nav>
             </header>
 
-            <section className="relative isolate mt-5 grid min-h-[34rem] overflow-hidden rounded-[1.75rem] bg-[#173c36] px-6 py-10 text-white shadow-xl shadow-emerald-950/10 sm:px-10 sm:py-14 lg:mt-8 lg:min-h-[37rem] lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-16">
-                <div aria-hidden="true" className="absolute -right-32 -top-40 -z-10 h-[34rem] w-[34rem] rounded-full border border-white/10 bg-emerald-300/10" />
+            <section className="hero-banner mt-5 grid min-h-[34rem] rounded-[1.75rem] px-6 py-10 text-white shadow-xl shadow-sky-950/10 sm:px-10 sm:py-14 lg:mt-8 lg:min-h-[37rem] lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-16">
+                <div aria-hidden="true" className="absolute -right-32 -top-40 -z-10 h-[34rem] w-[34rem] rounded-full border border-white/10 bg-sky-300/10" />
                 <div aria-hidden="true" className="absolute bottom-[-18rem] right-[18%] -z-10 h-[34rem] w-[34rem] rounded-full border border-white/10" />
                 <div className="max-w-2xl">
-                    <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-emerald-100">
-                        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-300" />
+                    <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-sky-950/40 px-4 py-2 text-sm font-medium text-white">
+                        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky-300" />
                         E-Library SMK Negeri 1 Gunung Putri
                     </p>
                     <h1 className="mt-6 max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
-                        Satu ruang baca, banyak jalan menuju <span className="text-emerald-200">masa depan.</span>
+                        Satu ruang baca, banyak jalan menuju <span className="text-white">masa depan.</span>
                     </h1>
-                    <p className="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
+                    <p className="mt-6 max-w-xl text-base leading-7 text-white sm:text-lg">
                         Pusat sumber belajar digital bagi peserta didik, guru, dan seluruh warga sekolah. Jelajahi buku fisik dan ebook dengan mudah, efektif, dan fleksibel.
                     </p>
                     <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                        <a className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-300 px-6 font-semibold text-emerald-950 transition hover:bg-emerald-200" href="/register">
+                        <a className="inline-flex min-h-12 items-center justify-center rounded-xl bg-highlight px-6 font-semibold text-ink transition hover:bg-white" href="/register">
                             Mulai membaca
                             <span aria-hidden="true" className="ml-2">→</span>
                         </a>
-                        <a className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 font-semibold text-white transition hover:bg-white/10" href="/login">
+                        <a className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 font-semibold text-white transition hover:bg-sky-950/30" href="/login">
                             Masuk ke akun
                         </a>
                     </div>
-                    <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-300">
-                        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="text-emerald-300">✓</span> Koleksi fisik dan digital</span>
-                        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="text-emerald-300">✓</span> Peminjaman lebih praktis</span>
+                    <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white">
+                        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="text-white">✓</span> Koleksi fisik dan digital</span>
+                        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="text-white">✓</span> Peminjaman lebih praktis</span>
                     </div>
                 </div>
 
                 <div aria-label="Pratinjau pilihan buku" className="relative mx-auto mt-10 flex h-64 w-full max-w-md items-center justify-center sm:h-80 lg:mt-0 lg:h-[26rem]" role="img">
-                    <div aria-hidden="true" className="absolute h-56 w-56 rounded-full bg-emerald-200/10 blur-2xl sm:h-72 sm:w-72" />
-                    <div aria-hidden="true" className="absolute left-[8%] top-[20%] h-44 w-32 -rotate-12 rounded-2xl border border-white/15 bg-gradient-to-br from-amber-100 to-orange-300 p-4 shadow-2xl sm:h-56 sm:w-40">
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-950/70">Pilihan pembaca</span>
-                        <span className="absolute bottom-5 left-4 right-4 text-lg font-bold leading-tight text-orange-950 sm:text-xl">Laut Bercerita</span>
+                    <div aria-hidden="true" className="absolute h-56 w-56 rounded-full bg-sky-200/10 blur-2xl sm:h-72 sm:w-72" />
+                    <div aria-hidden="true" className="absolute left-[8%] top-[20%] h-44 w-32 -rotate-12 rounded-2xl border border-white/15 bg-gradient-to-br from-sky-100 to-sky-300 p-4 shadow-2xl sm:h-56 sm:w-40">
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-950/70">Pilihan pembaca</span>
+                        <span className="absolute bottom-5 left-4 right-4 text-lg font-bold leading-tight text-sky-950 sm:text-xl">Laut Bercerita</span>
                     </div>
-                    <div aria-hidden="true" className="absolute right-[8%] top-[12%] h-48 w-36 rotate-12 rounded-2xl border border-white/15 bg-gradient-to-br from-emerald-100 to-teal-300 p-4 shadow-2xl sm:h-60 sm:w-44">
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-950/70">Jelajahi ide</span>
-                        <span className="absolute bottom-5 left-4 right-4 text-lg font-bold leading-tight text-emerald-950 sm:text-xl">Filosofi Teras</span>
+                    <div aria-hidden="true" className="absolute right-[8%] top-[12%] h-48 w-36 rotate-12 rounded-2xl border border-white/15 bg-gradient-to-br from-sky-100 to-sky-300 p-4 shadow-2xl sm:h-60 sm:w-44">
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-950/70">Jelajahi ide</span>
+                        <span className="absolute bottom-5 left-4 right-4 text-lg font-bold leading-tight text-sky-950 sm:text-xl">Filosofi Teras</span>
                     </div>
                     <div aria-hidden="true" className="absolute bottom-[5%] left-[28%] h-40 w-32 rotate-2 rounded-2xl border border-white/20 bg-gradient-to-br from-stone-100 to-slate-300 p-4 shadow-2xl sm:h-52 sm:w-40">
                         <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-700">Baca kapan saja</span>
@@ -126,7 +126,7 @@ export default function Welcome(): ReactElement {
 
             <section className="scroll-mt-8 grid gap-8 border-t border-slate-200 py-12 sm:py-16 lg:grid-cols-[0.8fr_1.2fr] lg:items-center" id="sambutan">
                 <div className="glass-card overflow-hidden p-3 sm:p-5">
-                    <div className="flex aspect-square items-center justify-center rounded-2xl bg-[#f7f9f8] p-8 sm:p-10">
+                    <div className="flex aspect-square items-center justify-center rounded-2xl bg-page p-8 sm:p-10">
                         <img
                             alt="Logo Perpustakaan SMK Negeri 1 Gunung Putri"
                             className="h-full w-full object-contain"
@@ -143,7 +143,7 @@ export default function Welcome(): ReactElement {
                 <div>
                     <p className="text-sm font-semibold text-sky-800">Kata pengantar</p>
                     <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Sambutan Kepala SMKN 1 Gunung Putri</h2>
-                    <div className="mt-6 space-y-4 border-l-2 border-emerald-700/30 pl-5 text-sm leading-7 text-slate-600 sm:text-base">
+                    <div className="mt-6 space-y-4 border-l-2 border-sky-700/30 pl-5 text-sm leading-7 text-slate-600 sm:text-base">
                         <p>
                             Puji syukur ke hadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga E-Library SMKN 1 Gunung Putri dapat hadir sebagai salah satu sarana pendukung peningkatan kualitas pendidikan dan budaya literasi di lingkungan sekolah. Kehadiran perpustakaan digital ini merupakan langkah nyata dalam beradaptasi dengan perkembangan teknologi informasi serta menghadirkan sumber belajar yang mudah diakses, efektif, dan fleksibel tanpa terbatas ruang dan waktu.
                         </p>
@@ -169,8 +169,8 @@ export default function Welcome(): ReactElement {
                         Informasi dan identitas perpustakaan SMK Negeri 1 Gunung Putri.
                     </p>
                 </div>
-                <div className="mt-8 grid items-start gap-6 lg:grid-cols-[0.75fr_1.25fr]">
-                    <figure className="glass-card mx-auto w-full max-w-sm overflow-hidden p-3 sm:p-4">
+                <div className="mt-8 grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[0.75fr_1.25fr]">
+                    <figure className="glass-card mx-auto w-full max-w-sm min-w-0 overflow-hidden p-3 sm:p-4">
                         <img
                             alt="Poster Pustaka Cendikia dengan logo perpustakaan dan slogan Never Stop Learning"
                             className="h-auto w-full rounded-xl object-contain"
@@ -181,7 +181,7 @@ export default function Welcome(): ReactElement {
                             Pustaka Cendikia · Never Stop Learning
                         </figcaption>
                     </figure>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                         <article className="glass-card sm:col-span-2">
                             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-800">Nomor Pokok Perpustakaan</p>
                             <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">320102H1000002</p>
@@ -223,8 +223,8 @@ export default function Welcome(): ReactElement {
                     <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Visi &amp; misi perpustakaan</h2>
                 </div>
                 <div className="mt-8 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-                    <article className="rounded-3xl bg-[#173c36] p-6 text-white shadow-lg shadow-emerald-950/10 sm:p-8">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-200">Visi</p>
+                    <article className="rounded-3xl bg-sky-950 p-6 text-white shadow-lg shadow-sky-950/10 sm:p-8">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-200">Visi</p>
                         <p className="mt-5 text-xl font-medium leading-8 sm:text-2xl">
                             Berperan sebagai pusat sumber informasi untuk mewujudkan dan menciptakan insan berprestasi, berbudaya, terampil, dan bertaqwa serta mampu menggali ilmu, pengetahuan, dan teknologi melalui budaya baca.
                         </p>
@@ -234,7 +234,7 @@ export default function Welcome(): ReactElement {
                         <ol className="mt-5 space-y-4">
                             {missions.map((mission, index) => (
                                 <li className="flex items-start gap-3 text-sm leading-6 text-slate-700 sm:text-base" key={mission}>
-                                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">
+                                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-50 text-xs font-semibold text-sky-800">
                                         {index + 1}
                                     </span>
                                     <span>{mission}</span>

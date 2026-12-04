@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class BookCatalogTest extends TestCase
@@ -21,12 +22,33 @@ class BookCatalogTest extends TestCase
         Book::factory()->create(['title' => 'Kumpulan Cerita', 'is_active' => false]);
 
         $this->actingAs($user)
-            ->get('/dashboard?q=Sejarah')
+            ->get('/koleksi?q=Sejarah')
             ->assertOk()
             ->assertSee('Sejarah Nusantara')
             ->assertDontSee('Kumpulan Cerita');
 
         $this->assertSame('Sejarah Nusantara', $matchingBook->fresh()->title);
+    }
+
+    public function test_dashboard_and_full_book_catalog_are_separate_pages(): void
+    {
+        $user = User::factory()->create();
+        Book::factory()->count(2)->create(['is_active' => true]);
+        Book::factory()->create(['is_active' => false]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('totalBooks', 2)
+                ->has('popularBooks', 2));
+
+        $this->get('/koleksi')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Books/Index')
+                ->where('books.total', 2)
+                ->has('books.data', 2));
     }
 
     public function test_admin_can_create_a_physical_book_with_available_stock(): void

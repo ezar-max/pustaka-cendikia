@@ -50,7 +50,7 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
                             {book.coverUrl ? (
                                 <img alt={`Sampul buku ${book.title}`} className="aspect-[3/4] w-full rounded-xl object-cover" src={book.coverUrl} />
                             ) : (
-                                <div className="flex aspect-[3/4] items-end rounded-xl bg-gradient-to-br from-sky-100 to-emerald-200 p-5">
+                                <div className="flex aspect-[3/4] items-end rounded-xl bg-gradient-to-br from-sky-100 to-sky-200 p-5">
                                     <div className="flex h-full w-full flex-col justify-between rounded-lg border border-white/80 bg-white/30 p-4">
                                         <span className="text-sm font-semibold text-sky-900">{book.category}</span>
                                         <span className="text-2xl font-bold text-sky-950">{book.title}</span>
@@ -107,7 +107,11 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
                                     </Link>
                                 )}
                                 <button
-                                    className="ml-2 inline-flex min-h-12 items-center justify-center rounded-xl border border-sky-200 px-5 font-semibold text-sky-900 hover:bg-sky-50"
+                                    className={`ml-2 inline-flex min-h-12 items-center justify-center rounded-xl border px-5 font-semibold transition-colors ${
+                                        book.isFavorite
+                                            ? 'border-accent bg-accent text-accent-foreground hover:bg-accent/90'
+                                            : 'border-sky-200 text-sky-900 hover:bg-sky-50'
+                                    }`}
                                     onClick={() => book.isFavorite
                                         ? router.delete(`/favorit/${book.id}`, { preserveScroll: true })
                                         : router.post(`/favorit/${book.id}`, {}, { preserveScroll: true })}

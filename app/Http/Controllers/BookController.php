@@ -13,6 +13,23 @@ use Inertia\Response;
 
 class BookController extends Controller
 {
+    public function dashboard(): Response
+    {
+        $popularBooks = Book::query()
+            ->with('category:id,name')
+            ->withCount('readingLogs')
+            ->where('is_active', true)
+            ->orderByDesc('reading_logs_count')
+            ->limit(5)
+            ->get()
+            ->map(fn (Book $book): array => $this->presentBook($book));
+
+        return Inertia::render('Dashboard', [
+            'popularBooks' => $popularBooks,
+            'totalBooks' => Book::query()->where('is_active', true)->count(),
+        ]);
+    }
+
     public function index(BookFilterRequest $request): Response
     {
         $filters = $request->validated();
@@ -32,19 +49,9 @@ class BookController extends Controller
             ->withQueryString()
             ->through(fn (Book $book): array => $this->presentBook($book));
 
-        $popularBooks = Book::query()
-            ->with('category:id,name')
-            ->withCount('readingLogs')
-            ->where('is_active', true)
-            ->orderByDesc('reading_logs_count')
-            ->limit(5)
-            ->get()
-            ->map(fn (Book $book): array => $this->presentBook($book));
-
-        return Inertia::render('Dashboard', [
+        return Inertia::render('Books/Index', [
             'books' => $books,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'popularBooks' => $popularBooks,
             'filters' => [
                 'q' => $filters['q'] ?? '',
                 'category' => isset($filters['category']) ? (int) $filters['category'] : null,

@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactElement } from 'react';
+import AdminPageHeader from '../../Components/AdminPageHeader';
 import Pagination, { type PaginationLink } from '../../Components/Pagination';
 import AdminLayout from '../../Layouts/AdminLayout';
 import UserLayout from '../../Layouts/UserLayout';
@@ -26,34 +27,62 @@ export default function NotificationsIndex({ notifications, role }: Props): Reac
             <Head title="Notifikasi" />
             <Layout>
                 <main className="mx-auto max-w-4xl">
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                        <div>
-                            <p className="text-sm font-semibold text-sky-800">Pembaruan akun</p>
-                            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Notifikasi</h1>
-                        </div>
-                        <button
-                            className="min-h-11 rounded-xl border border-sky-200 bg-white/70 px-4 text-sm font-semibold text-sky-900 hover:bg-white"
-                            onClick={() => router.post('/notifikasi/baca-semua')}
-                            type="button"
-                        >
-                            Tandai semua dibaca
-                        </button>
-                    </div>
+                    <AdminPageHeader
+                        actions={
+                            <button
+                                className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+                                onClick={() => router.post('/notifikasi/baca-semua')}
+                                type="button"
+                            >
+                                Tandai semua dibaca
+                            </button>
+                        }
+                        description="Pemberitahuan peminjaman, batas waktu, dan pesan baru yang ditujukan kepada akun Anda."
+                        eyebrow="Pembaruan akun"
+                        title="Notifikasi"
+                    />
+
                     <section className="mt-6 grid gap-3">
                         {notifications.data.map((notification) => (
-                            <article className={`glass-card ${notification.readAt ? 'opacity-75' : 'border-sky-300'}`} key={notification.id}>
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div>
-                                        <h2 className="font-bold text-slate-950">{notification.title}</h2>
-                                        <p className="mt-1 text-sm leading-6 text-slate-700">{notification.message}</p>
-                                        <time className="mt-2 block text-xs text-slate-500" dateTime={notification.createdAt ?? undefined}>
-                                            {notification.createdAt ? new Date(notification.createdAt).toLocaleString('id-ID') : ''}
+                            <article
+                                className={`glass-card p-5 transition ${
+                                    notification.readAt ? 'bg-white/75 opacity-80' : 'border-l-4 border-l-accent'
+                                }`}
+                                key={notification.id}
+                            >
+                                <div className="flex flex-wrap items-start justify-between gap-4">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2">
+                                            {!notification.readAt && (
+                                                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-accent" />
+                                            )}
+                                            <h2 className="text-base font-semibold text-slate-900">{notification.title}</h2>
+                                        </div>
+                                        <p className="mt-1.5 text-sm leading-6 text-slate-600">{notification.message}</p>
+                                        <time
+                                            className="mt-2 block text-xs text-slate-400 tabular-nums"
+                                            dateTime={notification.createdAt ?? undefined}
+                                        >
+                                            {notification.createdAt
+                                                ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
+                                                      new Date(notification.createdAt),
+                                                  )
+                                                : ''}
                                         </time>
                                     </div>
-                                    <div className="flex gap-3 text-sm font-semibold">
-                                        <Link className="text-sky-800 underline-offset-4 hover:underline" href={notification.url}>Lihat</Link>
+                                    <div className="flex shrink-0 flex-wrap gap-2">
+                                        <Link
+                                            className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                            href={notification.url}
+                                        >
+                                            Lihat
+                                        </Link>
                                         {!notification.readAt && (
-                                            <button className="text-slate-700 underline-offset-4 hover:underline" onClick={() => router.post(`/notifikasi/${notification.id}/baca`)} type="button">
+                                            <button
+                                                className="inline-flex min-h-9 items-center rounded-lg bg-sky-800 px-3 text-xs font-semibold text-white transition hover:bg-sky-900"
+                                                onClick={() => router.post(`/notifikasi/${notification.id}/baca`)}
+                                                type="button"
+                                            >
                                                 Tandai dibaca
                                             </button>
                                         )}
@@ -61,9 +90,16 @@ export default function NotificationsIndex({ notifications, role }: Props): Reac
                                 </div>
                             </article>
                         ))}
-                        {notifications.data.length === 0 && <p className="glass-card text-center text-sm text-slate-600">Belum ada notifikasi.</p>}
+                        {notifications.data.length === 0 && (
+                            <div className="glass-card py-14 text-center">
+                                <p className="text-sm font-semibold text-slate-800">Belum ada notifikasi</p>
+                                <p className="mt-1 text-sm text-slate-500">Pembaruan penting akan muncul di sini.</p>
+                            </div>
+                        )}
                     </section>
-                    <div className="mt-6"><Pagination links={notifications.links} /></div>
+                    <div className="mt-6">
+                        <Pagination links={notifications.links} />
+                    </div>
                 </main>
             </Layout>
         </>

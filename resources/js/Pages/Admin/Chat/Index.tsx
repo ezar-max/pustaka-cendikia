@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactElement } from 'react';
+import AdminPageHeader from '../../../Components/AdminPageHeader';
 import ChatWindow, { type ChatMessage } from '../../../Components/ChatWindow';
 import Pagination, { type PaginationLink } from '../../../Components/Pagination';
 import AdminLayout from '../../../Layouts/AdminLayout';
@@ -14,53 +15,112 @@ type ChatProps = {
     messages: ChatMessage[];
 };
 
-export default function AdminChatIndex({ conversations, selectedConversation, currentUserId, messages }: ChatProps): ReactElement {
+const formatLastTime = (date: string | null): string =>
+    date ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(date)) : 'Baru';
+
+export default function AdminChatIndex({
+    conversations,
+    selectedConversation,
+    currentUserId,
+    messages,
+}: ChatProps): ReactElement {
     return (
         <>
             <Head title="Chat pengguna" />
             <AdminLayout>
                 <main className="mx-auto max-w-7xl">
-                    <header className="mb-5">
-                        <p className="text-sm font-semibold text-sky-800">Layanan anggota</p>
-                        <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Chat pengguna</h1>
-                    </header>
-                    <div className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
-                        <aside className={`glass-card h-fit ${selectedConversation ? 'hidden lg:block' : 'block'}`}>
-                            <h2 className="font-bold text-slate-950">Percakapan</h2>
-                            <nav aria-label="Daftar percakapan" className="mt-3 grid gap-2">
-                                {conversations.data.map((conversation) => (
-                                    <Link
-                                        aria-current={selectedConversation?.id === conversation.id ? 'page' : undefined}
-                                        className={`rounded-xl p-3 ${
-                                            selectedConversation?.id === conversation.id ? 'bg-sky-100' : 'hover:bg-white/70'
-                                        }`}
-                                        href={`/admin/chat/${conversation.id}`}
-                                        key={conversation.id}
-                                    >
-                                        <span className="block font-semibold text-slate-900">{conversation.username}</span>
-                                        <span className="mt-1 block text-xs text-slate-500">{conversation.nis ? `NIS ${conversation.nis}` : 'Anggota'}</span>
-                                        {conversation.unreadCount > 0 && <span className="mt-2 inline-flex rounded-full bg-sky-800 px-2 py-0.5 text-xs font-semibold text-white">{conversation.unreadCount} belum dibaca</span>}
-                                    </Link>
-                                ))}
-                                {conversations.data.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Belum ada percakapan.</p>}
+                    <AdminPageHeader
+                        description="Balas pesan dan pertanyaan layanan perpustakaan dari anggota secara langsung."
+                        eyebrow="Layanan anggota"
+                        title="Chat pengguna"
+                    />
+
+                    <div className="mt-6 grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+                        <aside
+                            className={`overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+                                selectedConversation ? 'hidden lg:block' : 'block'
+                            }`}
+                        >
+                            <div className="border-b border-slate-100 px-5 py-4">
+                                <h2 className="text-sm font-semibold text-slate-900">Daftar percakapan</h2>
+                                <p className="mt-0.5 text-xs text-slate-500">Pilih anggota untuk membaca atau membalas.</p>
+                            </div>
+                            <nav aria-label="Daftar percakapan" className="divide-y divide-slate-100">
+                                {conversations.data.map((conversation) => {
+                                    const active = selectedConversation?.id === conversation.id;
+
+                                    return (
+                                        <Link
+                                            aria-current={active ? 'page' : undefined}
+                                            className={`flex items-start gap-3 px-4 py-3.5 transition ${
+                                                active
+                                                    ? 'border-l-2 border-l-sky-700 bg-sky-50/70'
+                                                    : 'hover:bg-slate-50'
+                                            }`}
+                                            href={`/admin/chat/${conversation.id}`}
+                                            key={conversation.id}
+                                        >
+                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+                                                {conversation.username.slice(0, 1).toUpperCase()}
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="truncate text-sm font-semibold text-slate-900">
+                                                        {conversation.username}
+                                                    </span>
+                                                    <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+                                                        {formatLastTime(conversation.lastMessageAt)}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-1 flex items-center justify-between gap-2">
+                                                    <span className="truncate text-xs text-slate-500">
+                                                        {conversation.nis ? `NIS ${conversation.nis}` : 'Anggota'}
+                                                    </span>
+                                                    {conversation.unreadCount > 0 && (
+                                                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-sky-800 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                                                            {conversation.unreadCount}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </Link>
+                                    );
+                                })}
+                                {conversations.data.length === 0 && (
+                                    <p className="px-4 py-12 text-center text-sm text-slate-500">Belum ada percakapan masuk.</p>
+                                )}
                             </nav>
-                            <div className="mt-4"><Pagination links={conversations.links} /></div>
+                            {conversations.links.length > 2 && (
+                                <div className="border-t border-slate-100 p-3">
+                                    <Pagination links={conversations.links} />
+                                </div>
+                            )}
                         </aside>
+
                         <div className={selectedConversation ? 'block' : 'hidden lg:block'}>
                             {selectedConversation ? (
                                 <>
-                                    <Link className="mb-3 inline-flex min-h-10 items-center text-sm font-semibold text-sky-800 hover:underline lg:hidden" href="/admin/chat">Kembali ke daftar percakapan</Link>
+                                    <Link
+                                        className="mb-3 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 lg:hidden"
+                                        href="/admin/chat"
+                                    >
+                                        Kembali ke daftar percakapan
+                                    </Link>
                                     <ChatWindow
                                         conversationId={selectedConversation.id}
                                         currentUserId={currentUserId}
                                         initialMessages={messages}
                                         postUrl={`/admin/chat/${selectedConversation.id}`}
-                                        title={`Percakapan dengan ${selectedConversation.username}`}
+                                        subtitle="Percakapan layanan anggota"
+                                        title={selectedConversation.username}
                                     />
                                 </>
                             ) : (
-                                <div className="glass-card flex min-h-64 items-center justify-center text-center text-sm text-slate-600">
-                                    Pilih percakapan untuk melihat dan membalas pesan.
+                                <div className="glass-card flex h-[28rem] flex-col items-center justify-center text-center">
+                                    <p className="text-sm font-semibold text-slate-800">Pilih percakapan</p>
+                                    <p className="mt-1 max-w-xs text-sm text-slate-500">
+                                        Klik salah satu anggota di panel kiri untuk membuka riwayat pesan dan mengirim balasan.
+                                    </p>
                                 </div>
                             )}
                         </div>

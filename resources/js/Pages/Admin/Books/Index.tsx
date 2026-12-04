@@ -1,8 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
+import AdminPageHeader from '../../../Components/AdminPageHeader';
 import DataTable, { type DataTableColumn } from '../../../Components/DataTable';
+import Modal from '../../../Components/Modal';
 import Pagination, { type PaginationLink } from '../../../Components/Pagination';
+import StatusBadge from '../../../Components/StatusBadge';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
 type AdminBookRow = {
@@ -11,6 +14,7 @@ type AdminBookRow = {
     author: string;
     category: string;
     type: 'fisik' | 'ebook';
+    coverUrl?: string | null;
     stockTotal: number | null;
     stockAvailable: number | null;
     isActive: boolean;
@@ -24,6 +28,8 @@ type AdminBooksProps = {
 
 export default function AdminBooksIndex({ books, categories, filters }: AdminBooksProps): ReactElement {
     const [search, setSearch] = useState(filters.q);
+    const [bookToDeactivate, setBookToDeactivate] = useState<AdminBookRow | null>(null);
+    const hasActiveFilter = Boolean(filters.q || filters.category || filters.type);
 
     const searchBooks = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
@@ -34,33 +40,94 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
         );
     };
 
+    const confirmDeactivate = (): void => {
+        if (!bookToDeactivate) {
+            return;
+        }
+
+        router.post(`/admin/buku/${bookToDeactivate.id}/nonaktifkan`, {}, {
+            preserveScroll: true,
+            onFinish: () => setBookToDeactivate(null),
+        });
+    };
+
     const columns: DataTableColumn<AdminBookRow>[] = [
-        { key: 'title', label: 'Judul buku' },
-        { key: 'author', label: 'Penulis' },
-        { key: 'category', label: 'Kategori' },
-        { key: 'type', label: 'Jenis', render: (book) => (book.type === 'fisik' ? 'Buku fisik' : 'Ebook') },
+        {
+            key: 'title',
+            label: 'Buku',
+            render: (book) => (
+                <div className="flex items-center gap-3.5 text-left">
+                    {book.coverUrl ? (
+                        <img
+                            alt={`Sampul ${book.title}`}
+                            className="h-12 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
+                            src={book.coverUrl}
+                        />
+                    ) : (
+                        <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
+                            {book.title.slice(0, 2).toUpperCase()}
+                        </div>
+                    )}
+                    <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{book.title}</p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">{book.author}</p>
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'category',
+            label: 'Kategori',
+            render: (book) => <span className="text-slate-600">{book.category}</span>,
+        },
+        {
+            key: 'type',
+            label: 'Jenis',
+            render: (book) => (
+                <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+                    {book.type === 'fisik' ? 'Buku fisik' : 'Ebook'}
+                </span>
+            ),
+        },
         {
             key: 'stockAvailable',
             label: 'Stok',
-            render: (book) => (book.type === 'fisik' ? `${book.stockAvailable} dari ${book.stockTotal}` : 'Ebook'),
+            render: (book) => {
+                if (book.type !== 'fisik') {
+                    return <span className="text-xs font-medium text-slate-500">Digital</span>;
+                }
+
+                const available = book.stockAvailable ?? 0;
+                const total = book.stockTotal ?? 0;
+
+                return (
+                    <span className={`font-medium tabular-nums ${available <= 2 ? 'text-amber-700' : 'text-slate-700'}`}>
+                        {available} / {total}
+                    </span>
+                );
+            },
         },
         {
             key: 'isActive',
             label: 'Status',
-            render: (book) => (book.isActive ? 'Aktif' : 'Nonaktif'),
+            render: (book) => <StatusBadge status={book.isActive ? 'aktif' : 'nonaktif'} />,
         },
         {
             key: 'id',
             label: 'Tindakan',
+            align: 'right',
             render: (book) => (
-                <div className="flex flex-wrap gap-2">
-                    <Link className="font-semibold text-sky-800 underline-offset-4 hover:underline" href={`/admin/buku/${book.id}/ubah`}>
+                <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                    <Link
+                        className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                        href={`/admin/buku/${book.id}/ubah`}
+                    >
                         Ubah
                     </Link>
                     {book.isActive && (
                         <button
-                            className="font-semibold text-red-700 underline-offset-4 hover:underline"
-                            onClick={() => router.post(`/admin/buku/${book.id}/nonaktifkan`)}
+                            className="inline-flex min-h-9 items-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
+                            onClick={() => setBookToDeactivate(book)}
                             type="button"
                         >
                             Nonaktifkan
@@ -76,29 +143,37 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
             <Head title="Kelola buku" />
             <AdminLayout>
                 <main className="mx-auto max-w-7xl">
-                    <header className="flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                            <p className="text-sm font-semibold text-sky-800">Koleksi perpustakaan</p>
-                            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Kelola buku</h1>
-                        </div>
-                        <Link className="inline-flex min-h-11 items-center rounded-xl bg-sky-800 px-5 font-semibold text-white hover:bg-sky-900" href="/admin/buku/tambah">
-                            Tambah buku
-                        </Link>
-                    </header>
-                    <form className="glass-card mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]" onSubmit={searchBooks}>
+                    <AdminPageHeader
+                        actions={
+                            <Link
+                                className="inline-flex min-h-11 items-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900"
+                                href="/admin/buku/tambah"
+                            >
+                                Tambah buku
+                            </Link>
+                        }
+                        description="Tambah judul baru, perbarui stok, kelola sampul, dan atur berkas PDF ebook."
+                        eyebrow="Koleksi perpustakaan"
+                        title="Kelola buku"
+                    />
+
+                    <form
+                        className="glass-card mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_12rem_auto]"
+                        onSubmit={searchBooks}
+                    >
                         <label className="sr-only" htmlFor="admin-book-search">
                             Cari buku
                         </label>
                         <input
-                            className="min-h-12 rounded-xl border border-sky-200 bg-white/80 px-4"
+                            className="control-surface min-h-11"
                             id="admin-book-search"
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Cari judul atau penulis"
+                            placeholder="Cari judul buku atau nama penulis..."
                             value={search}
                         />
                         <select
                             aria-label="Filter jenis buku"
-                            className="min-h-12 rounded-xl border border-sky-200 bg-white/80 px-4"
+                            className="control-surface min-h-11"
                             onChange={(event) =>
                                 router.get('/admin/buku', { ...filters, type: event.target.value }, { preserveState: true, replace: true })
                             }
@@ -110,7 +185,7 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                         </select>
                         <select
                             aria-label="Filter kategori"
-                            className="min-h-12 rounded-xl border border-sky-200 bg-white/80 px-4"
+                            className="control-surface min-h-11"
                             onChange={(event) =>
                                 router.get('/admin/buku', { ...filters, category: event.target.value }, { preserveState: true, replace: true })
                             }
@@ -123,18 +198,64 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                                 </option>
                             ))}
                         </select>
-                        <button className="min-h-12 rounded-xl bg-sky-800 px-6 font-semibold text-white hover:bg-sky-900" type="submit">
-                            Cari
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900 md:flex-none"
+                                type="submit"
+                            >
+                                Cari
+                            </button>
+                            {hasActiveFilter && (
+                                <Link
+                                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                                    href="/admin/buku"
+                                >
+                                    Reset
+                                </Link>
+                            )}
+                        </div>
                     </form>
+
                     <div className="mt-5">
-                        <DataTable columns={columns} emptyMessage="Belum ada buku yang cocok." rows={books.data} />
+                        <DataTable
+                            columns={columns}
+                            emptyMessage="Coba ubah kata kunci pencarian atau tambahkan koleksi buku baru."
+                            emptyTitle="Belum ada buku yang cocok"
+                            rows={books.data}
+                        />
                     </div>
                     <div className="mt-6">
                         <Pagination links={books.links} />
                     </div>
                 </main>
             </AdminLayout>
+
+            <Modal
+                description="Buku yang dinonaktifkan tidak akan muncul di katalog anggota, namun riwayat peminjamannya tetap tersimpan."
+                onClose={() => setBookToDeactivate(null)}
+                open={Boolean(bookToDeactivate)}
+                title="Nonaktifkan buku?"
+            >
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                    Judul: <strong className="font-semibold text-slate-900">{bookToDeactivate?.title}</strong>
+                </p>
+                <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+                    <button
+                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                        onClick={() => setBookToDeactivate(null)}
+                        type="button"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        className="inline-flex min-h-11 items-center rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
+                        onClick={confirmDeactivate}
+                        type="button"
+                    >
+                        Ya, nonaktifkan
+                    </button>
+                </div>
+            </Modal>
         </>
     );
 }

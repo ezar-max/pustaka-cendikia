@@ -1,5 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactElement } from 'react';
+import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../../Components/AdminPageHeader';
 import FormField from '../../../Components/FormField';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
@@ -47,6 +49,19 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
         page_count: book?.pageCount ?? '',
     });
 
+    const [coverPreview, setCoverPreview] = useState<string | null>(book?.coverUrl ?? null);
+
+    useEffect(() => {
+        if (!form.data.cover) {
+            setCoverPreview(book?.coverUrl ?? null);
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(form.data.cover);
+        setCoverPreview(objectUrl);
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [form.data.cover, book?.coverUrl]);
+
     const submit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
 
@@ -66,178 +81,271 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
         <>
             <Head title={book ? 'Ubah buku' : 'Tambah buku'} />
             <AdminLayout>
-                <main className="mx-auto max-w-3xl">
-                    <Link className="text-sm font-semibold text-sky-800 hover:underline" href="/admin/buku">
-                        Kembali ke daftar buku
-                    </Link>
-                    <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">
-                        {book ? 'Ubah data buku' : 'Tambah buku'}
-                    </h1>
-                    <form className="glass-card mt-6 space-y-5" onSubmit={submit}>
-                        <div className="space-y-2">
-                            <label className="block text-sm font-semibold text-slate-800" htmlFor="category_id">
-                                Kategori
-                            </label>
-                            <select
-                                className="min-h-12 w-full rounded-xl border border-sky-200 bg-white/80 px-4"
-                                id="category_id"
-                                onChange={(event) => form.setData('category_id', event.target.value)}
-                                required
-                                value={form.data.category_id}
-                            >
-                                <option value="">Pilih kategori</option>
-                                {categories.map((category) => (
-                                    <option key={category.id} value={category.id}>
-                                        {category.name}
-                                    </option>
-                                ))}
-                            </select>
-                            {form.errors.category_id && <p className="text-sm text-red-700">{form.errors.category_id}</p>}
+                <main className="mx-auto max-w-6xl">
+                    <AdminPageHeader
+                        backHref="/admin/buku"
+                        backLabel="Kembali ke daftar buku"
+                        description={
+                            book
+                                ? 'Perbarui metadata, jumlah eksemplar, atau berkas digital koleksi.'
+                                : 'Lengkapi informasi buku fisik atau unggah berkas PDF ebook baru.'
+                        }
+                        eyebrow="Koleksi perpustakaan"
+                        title={book ? 'Ubah data buku' : 'Tambah buku baru'}
+                    />
+
+                    {categories.length === 0 && (
+                        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-900">
+                            Belum ada kategori tersedia. Tambahkan minimal satu kategori di menu{' '}
+                            <Link className="font-semibold underline underline-offset-4" href="/admin/kategori">
+                                Kelola kategori
+                            </Link>{' '}
+                            sebelum menambahkan buku.
                         </div>
-                        <div className="space-y-2">
-                            <label className="block text-sm font-semibold text-slate-800" htmlFor="type">
-                                Jenis buku
-                            </label>
-                            <select
-                                className="min-h-12 w-full rounded-xl border border-sky-200 bg-white/80 px-4"
-                                id="type"
-                                onChange={(event) => form.setData('type', event.target.value as 'fisik' | 'ebook')}
-                                value={form.data.type}
-                            >
-                                <option value="fisik">Buku fisik</option>
-                                <option value="ebook">Ebook</option>
-                            </select>
-                            {form.errors.type && <p className="text-sm text-red-700">{form.errors.type}</p>}
-                        </div>
-                        <FormField
-                            error={form.errors.title}
-                            id="title"
-                            label="Judul buku"
-                            onChange={(event) => form.setData('title', event.target.value)}
-                            required
-                            value={form.data.title}
-                        />
-                        <FormField
-                            error={form.errors.author}
-                            id="author"
-                            label="Penulis"
-                            onChange={(event) => form.setData('author', event.target.value)}
-                            required
-                            value={form.data.author}
-                        />
-                        <div className="grid gap-5 sm:grid-cols-2">
-                            <FormField
-                                error={form.errors.publisher}
-                                id="publisher"
-                                label="Penerbit"
-                                onChange={(event) => form.setData('publisher', event.target.value)}
-                                value={form.data.publisher}
-                            />
-                            <FormField
-                                error={form.errors.year}
-                                id="year"
-                                label="Tahun terbit"
-                                max="2200"
-                                min="1000"
-                                onChange={(event) => form.setData('year', event.target.value)}
-                                type="number"
-                                value={form.data.year}
-                            />
-                        </div>
-                        <FormField
-                            error={form.errors.isbn}
-                            id="isbn"
-                            label="ISBN"
-                            onChange={(event) => form.setData('isbn', event.target.value)}
-                            value={form.data.isbn}
-                        />
-                        {form.data.type === 'fisik' ? (
-                            <div className="grid gap-5 sm:grid-cols-2">
+                    )}
+
+                    <form className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" onSubmit={submit}>
+                        <div className="space-y-6">
+                            <section className="glass-card space-y-5 p-6">
+                                <div className="border-b border-slate-100 pb-3">
+                                    <h2 className="text-base font-semibold text-slate-900">Informasi utama</h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">Identitas buku yang tampil pada katalog anggota.</p>
+                                </div>
+
+                                <div className="grid gap-5 sm:grid-cols-2">
+                                    <div className="space-y-1.5">
+                                        <label className="block text-sm font-medium text-slate-700" htmlFor="category_id">
+                                            Kategori
+                                        </label>
+                                        <select
+                                            className="control-surface min-h-11"
+                                            id="category_id"
+                                            onChange={(event) => form.setData('category_id', event.target.value)}
+                                            required
+                                            value={form.data.category_id}
+                                        >
+                                            <option value="">Pilih kategori</option>
+                                            {categories.map((category) => (
+                                                <option key={category.id} value={category.id}>
+                                                    {category.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {form.errors.category_id && <p className="text-xs font-medium text-rose-700">{form.errors.category_id}</p>}
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="block text-sm font-medium text-slate-700" htmlFor="type">
+                                            Jenis buku
+                                        </label>
+                                        <select
+                                            className="control-surface min-h-11"
+                                            id="type"
+                                            onChange={(event) => form.setData('type', event.target.value as 'fisik' | 'ebook')}
+                                            value={form.data.type}
+                                        >
+                                            <option value="fisik">Buku fisik</option>
+                                            <option value="ebook">Ebook</option>
+                                        </select>
+                                        {form.errors.type && <p className="text-xs font-medium text-rose-700">{form.errors.type}</p>}
+                                    </div>
+                                </div>
+
                                 <FormField
-                                    error={form.errors.stock_total}
-                                    id="stock_total"
-                                    label="Jumlah stok"
-                                    min="0"
-                                    onChange={(event) => form.setData('stock_total', event.target.value)}
+                                    error={form.errors.title}
+                                    id="title"
+                                    label="Judul buku"
+                                    onChange={(event) => form.setData('title', event.target.value)}
+                                    placeholder="Contoh: Bumi Manusia"
                                     required
-                                    type="number"
-                                    value={form.data.stock_total}
+                                    value={form.data.title}
                                 />
+
                                 <FormField
-                                    error={form.errors.shelf_location}
-                                    id="shelf_location"
-                                    label="Lokasi rak"
-                                    onChange={(event) => form.setData('shelf_location', event.target.value)}
+                                    error={form.errors.author}
+                                    id="author"
+                                    label="Penulis"
+                                    onChange={(event) => form.setData('author', event.target.value)}
+                                    placeholder="Nama lengkap penulis"
                                     required
-                                    value={form.data.shelf_location}
+                                    value={form.data.author}
                                 />
-                            </div>
-                        ) : (
-                            <>
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-semibold text-slate-800" htmlFor="file">
-                                        File ebook PDF
+
+                                <div className="space-y-1.5">
+                                    <label className="block text-sm font-medium text-slate-700" htmlFor="description">
+                                        Deskripsi / sinopsis
                                     </label>
-                                    {book?.hasFile && <p className="text-sm text-slate-600">File ebook saat ini sudah tersimpan.</p>}
+                                    <textarea
+                                        className="control-surface min-h-32 py-3"
+                                        id="description"
+                                        onChange={(event) => form.setData('description', event.target.value)}
+                                        placeholder="Ringkasan singkat isi buku agar anggota mudah memilih..."
+                                        value={form.data.description}
+                                    />
+                                    {form.errors.description && <p className="text-xs font-medium text-rose-700">{form.errors.description}</p>}
+                                </div>
+                            </section>
+
+                            <section className="glass-card space-y-5 p-6">
+                                <div className="border-b border-slate-100 pb-3">
+                                    <h2 className="text-base font-semibold text-slate-900">Detail penerbitan</h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">Metadata bibliografi opsional untuk pencarian dan katalog.</p>
+                                </div>
+
+                                <div className="grid gap-5 sm:grid-cols-3">
+                                    <FormField
+                                        error={form.errors.publisher}
+                                        id="publisher"
+                                        label="Penerbit"
+                                        onChange={(event) => form.setData('publisher', event.target.value)}
+                                        value={form.data.publisher}
+                                    />
+                                    <FormField
+                                        error={form.errors.year}
+                                        id="year"
+                                        label="Tahun terbit"
+                                        max="2200"
+                                        min="1000"
+                                        onChange={(event) => form.setData('year', event.target.value)}
+                                        type="number"
+                                        value={form.data.year}
+                                    />
+                                    <FormField
+                                        error={form.errors.isbn}
+                                        id="isbn"
+                                        label="ISBN"
+                                        onChange={(event) => form.setData('isbn', event.target.value)}
+                                        value={form.data.isbn}
+                                    />
+                                </div>
+                            </section>
+
+                            <section className="glass-card space-y-5 p-6">
+                                <div className="border-b border-slate-100 pb-3">
+                                    <h2 className="text-base font-semibold text-slate-900">
+                                        {form.data.type === 'fisik' ? 'Stok dan lokasi rak' : 'Berkas ebook digital'}
+                                    </h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        {form.data.type === 'fisik'
+                                            ? 'Atur jumlah eksemplar total dan kode rak penyimpanan fisik.'
+                                            : 'Unggah berkas PDF yang akan disajikan melalui pembaca internal aman.'}
+                                    </p>
+                                </div>
+
+                                {form.data.type === 'fisik' ? (
+                                    <div className="grid gap-5 sm:grid-cols-2">
+                                        <FormField
+                                            error={form.errors.stock_total}
+                                            id="stock_total"
+                                            label="Jumlah stok total"
+                                            min="0"
+                                            onChange={(event) => form.setData('stock_total', event.target.value)}
+                                            required
+                                            type="number"
+                                            value={form.data.stock_total}
+                                        />
+                                        <FormField
+                                            error={form.errors.shelf_location}
+                                            id="shelf_location"
+                                            label="Lokasi rak"
+                                            onChange={(event) => form.setData('shelf_location', event.target.value)}
+                                            placeholder="Contoh: Rak A-03"
+                                            required
+                                            value={form.data.shelf_location}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                                        <div className="space-y-1.5">
+                                            <label className="block text-sm font-medium text-slate-700" htmlFor="file">
+                                                File ebook (PDF)
+                                            </label>
+                                            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+                                                <input
+                                                    accept="application/pdf,.pdf"
+                                                    className="block w-full text-sm text-slate-600 file:mr-4 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-slate-200 file:bg-white file:px-3.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-50"
+                                                    id="file"
+                                                    onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
+                                                    required={!book?.hasFile}
+                                                    type="file"
+                                                />
+                                                {book?.hasFile && !form.data.file && (
+                                                    <p className="mt-2 text-xs font-medium text-sky-700">
+                                                        Berkas PDF saat ini sudah tersimpan. Unggah file baru untuk mengganti.
+                                                    </p>
+                                                )}
+                                            </div>
+                                            {form.errors.file && <p className="text-xs font-medium text-rose-700">{form.errors.file}</p>}
+                                        </div>
+                                        <FormField
+                                            error={form.errors.page_count}
+                                            id="page_count"
+                                            label="Jumlah halaman"
+                                            min="1"
+                                            onChange={(event) => form.setData('page_count', event.target.value)}
+                                            type="number"
+                                            value={form.data.page_count}
+                                        />
+                                    </div>
+                                )}
+                            </section>
+                        </div>
+
+                        <aside className="space-y-5 lg:sticky lg:top-8">
+                            <section className="glass-card space-y-4 p-5">
+                                <div className="border-b border-slate-100 pb-3">
+                                    <h2 className="text-sm font-semibold text-slate-900">Sampul buku</h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">Rasio ideal 3:4 (JPG, PNG, atau WEBP).</p>
+                                </div>
+
+                                <div className="mx-auto aspect-[3/4] w-44 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                                    {coverPreview ? (
+                                        <img
+                                            alt={`Pratinjau sampul ${form.data.title || 'buku'}`}
+                                            className="h-full w-full object-cover"
+                                            src={coverPreview}
+                                        />
+                                    ) : (
+                                        <div className="flex h-full flex-col items-center justify-center p-4 text-center">
+                                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Pratinjau</p>
+                                            <p className="mt-2 line-clamp-3 text-sm font-semibold text-slate-600">
+                                                {form.data.title || 'Belum ada sampul'}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="sr-only" htmlFor="cover">
+                                        Pilih gambar sampul
+                                    </label>
                                     <input
-                                        accept="application/pdf,.pdf"
-                                        className="min-h-12 w-full rounded-xl border border-sky-200 bg-white/80 px-3 py-2 text-sm"
-                                        id="file"
-                                        onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
-                                        required={!book?.hasFile}
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="block w-full text-xs text-slate-600 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-xl file:border file:border-slate-200 file:bg-white file:px-3.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-50"
+                                        id="cover"
+                                        onChange={(event) => form.setData('cover', event.target.files?.[0] ?? null)}
                                         type="file"
                                     />
-                                    {form.errors.file && <p className="text-sm text-red-700">{form.errors.file}</p>}
+                                    {form.errors.cover && <p className="text-xs font-medium text-rose-700">{form.errors.cover}</p>}
                                 </div>
-                                <FormField
-                                    error={form.errors.page_count}
-                                    id="page_count"
-                                    label="Jumlah halaman"
-                                    min="1"
-                                    onChange={(event) => form.setData('page_count', event.target.value)}
-                                    type="number"
-                                    value={form.data.page_count}
-                                />
-                            </>
-                        )}
-                        <div className="space-y-2">
-                            <label className="block text-sm font-semibold text-slate-800" htmlFor="cover">
-                                Sampul buku (JPG, PNG, atau WEBP)
-                            </label>
-                            <input
-                                accept="image/jpeg,image/png,image/webp"
-                                className="min-h-12 w-full rounded-xl border border-sky-200 bg-white/80 px-3 py-2 text-sm"
-                                id="cover"
-                                onChange={(event) => form.setData('cover', event.target.files?.[0] ?? null)}
-                                type="file"
-                            />
-                            {form.errors.cover && <p className="text-sm text-red-700">{form.errors.cover}</p>}
-                            {book?.coverUrl && (
-                                <img alt={`Sampul buku ${book.title}`} className="mt-3 h-40 rounded-xl object-cover" src={book.coverUrl} />
-                            )}
-                        </div>
-                        <div className="space-y-2">
-                            <label className="block text-sm font-semibold text-slate-800" htmlFor="description">
-                                Deskripsi
-                            </label>
-                            <textarea
-                                className="min-h-32 w-full rounded-xl border border-sky-200 bg-white/80 px-4 py-3"
-                                id="description"
-                                onChange={(event) => form.setData('description', event.target.value)}
-                                value={form.data.description}
-                            />
-                            {form.errors.description && <p className="text-sm text-red-700">{form.errors.description}</p>}
-                        </div>
-                        <button
-                            className="min-h-12 w-full rounded-xl bg-sky-800 px-6 font-semibold text-white hover:bg-sky-900 disabled:opacity-60"
-                            disabled={form.processing || categories.length === 0}
-                            type="submit"
-                        >
-                            {form.processing ? 'Menyimpan...' : 'Simpan buku'}
-                        </button>
-                        {categories.length === 0 && (
-                            <p className="text-sm text-amber-800">Tambahkan kategori terlebih dahulu sebelum membuat buku.</p>
-                        )}
+                            </section>
+
+                            <section className="glass-card space-y-3 p-5">
+                                <button
+                                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900 disabled:opacity-50"
+                                    disabled={form.processing || categories.length === 0}
+                                    type="submit"
+                                >
+                                    {form.processing ? 'Menyimpan...' : book ? 'Simpan perubahan' : 'Simpan buku'}
+                                </button>
+                                <Link
+                                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    href="/admin/buku"
+                                >
+                                    Batal
+                                </Link>
+                            </section>
+                        </aside>
                     </form>
                 </main>
             </AdminLayout>

@@ -23,7 +23,7 @@ export default function ForgotPassword(): ReactElement {
                     </Link>
                     <h1 className="mt-6 text-3xl font-bold tracking-tight text-slate-950">Lupa kata sandi?</h1>
                     <p className="mt-2 text-sm leading-6 text-slate-600">Masukkan email akun untuk menerima tautan pengaturan ulang.</p>
-                    {props.flash?.status && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{props.flash.status}</p>}
+                    {props.flash?.status && <p className="mt-4 rounded-xl bg-sky-50 p-3 text-sm text-sky-800">{props.flash.status}</p>}
                     <form className="mt-6 space-y-5" onSubmit={submit}>
                         <FormField autoComplete="email" error={form.errors.email} id="email" label="Email" onChange={(event) => form.setData('email', event.target.value)} required type="email" value={form.data.email} />
                         <button className="min-h-12 w-full rounded-xl bg-sky-800 px-5 font-semibold text-white hover:bg-sky-900" disabled={form.processing} type="submit">

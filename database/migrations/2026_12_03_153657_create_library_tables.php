@@ -135,16 +135,6 @@ return new class extends Migration
             $table->index(['ai_conversation_id', 'created_at']);
         });
 
-        Schema::create('announcements', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
-            $table->string('title');
-            $table->longText('body');
-            $table->timestamp('published_at')->nullable();
-            $table->timestamps();
-            $table->index('published_at');
-        });
-
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
             $table->string('key')->unique();
@@ -170,7 +160,6 @@ return new class extends Migration
     {
         Schema::dropIfExists('activity_logs');
         Schema::dropIfExists('settings');
-        Schema::dropIfExists('announcements');
         Schema::dropIfExists('ai_messages');
         Schema::dropIfExists('ai_conversations');
         Schema::dropIfExists('messages');
