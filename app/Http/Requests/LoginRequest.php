@@ -24,7 +24,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
+            'nis' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
         ];
@@ -41,11 +42,23 @@ class LoginRequest extends FormRequest
 
     public function authenticate(): void
     {
-        $credentials = $this->safe()->only(['email', 'password']) + ['is_active' => true];
+        $identifier = trim((string) $this->input('nis'));
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'nis';
+
+        if ($field === 'nis' && $identifier === '') {
+            $identifier = trim((string) $this->input('email'));
+            $field = 'email';
+        }
+
+        $credentials = [
+            $field => $identifier,
+            'password' => (string) $this->input('password'),
+            'is_active' => true,
+        ];
 
         if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak sesuai.',
+                $field => 'NIS/Email atau kata sandi tidak sesuai.',
             ]);
         }
     }

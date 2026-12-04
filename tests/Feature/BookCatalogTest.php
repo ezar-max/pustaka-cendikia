@@ -65,7 +65,9 @@ class BookCatalogTest extends TestCase
                 'stock_total' => 4,
                 'shelf_location' => 'A-10',
             ])
-            ->assertRedirect(route('admin.buku.index'));
+            ->assertRedirect(route('admin.buku.index'))
+            ->assertInertiaFlash('bookCreated', 'Buku berhasil ditambahkan.')
+            ->assertSessionMissing('success');
 
         $this->assertDatabaseHas('books', [
             'title' => 'Buku Baru',

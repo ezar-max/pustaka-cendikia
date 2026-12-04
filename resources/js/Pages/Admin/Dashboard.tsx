@@ -1,355 +1,410 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactElement } from 'react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import AdminPageHeader from '../../Components/AdminPageHeader';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import AdminLayout from '../../Layouts/AdminLayout';
+
+type LoanStatus = 'menunggu' | 'disetujui' | 'ditolak' | 'dibatalkan' | 'dipinjam' | 'dikembalikan';
+
+type DashboardLoan = {
+    id: number;
+    member: string;
+    nis: string | null;
+    title: string;
+    loanedAt: string | null;
+    dueAt: string | null;
+    status: LoanStatus;
+    isOverdue: boolean;
+};
 
 type DashboardProps = {
     stats: {
         physicalTitles: number;
         ebookTitles: number;
+        totalBooks: number;
         members: number;
         borrowed: number;
         overdue: number;
         waiting: number;
+        monthlyLoans: number;
         unreadMessages: number;
     };
     trend: { date: string; ebook: number; fisik: number; total: number }[];
     popularBooks: { title: string; category: string; type: string; reads: number }[];
-    popularCategories: { name: string; reads: number }[];
-    activeMembers: { username: string; reads: number }[];
+    recentLoans: DashboardLoan[];
+    recentMessages: { id: number; sender: string; body: string; createdAt: string | null }[];
     lowStock: { id: number; title: string; stock_available: number }[];
 };
+
+const numberFormatter = new Intl.NumberFormat('id-ID');
+const dateFormatter = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const loanStatusLabels: Record<LoanStatus, string> = {
+    menunggu: 'Menunggu',
+    disetujui: 'Disetujui',
+    ditolak: 'Ditolak',
+    dibatalkan: 'Dibatalkan',
+    dipinjam: 'Dipinjam',
+    dikembalikan: 'Dikembalikan',
+};
+
+function formatDate(value: string | null): string {
+    if (!value) {
+        return '—';
+    }
+
+    return dateFormatter.format(new Date(`${value}T00:00:00`));
+}
+
+function formatMessageTime(value: string | null): string {
+    if (!value) {
+        return 'Baru saja';
+    }
+
+    const date = new Date(value);
+    const elapsedMinutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60_000));
+
+    if (elapsedMinutes < 1) {
+        return 'Baru saja';
+    }
+
+    if (elapsedMinutes < 60) {
+        return `${elapsedMinutes} menit lalu`;
+    }
+
+    const elapsedHours = Math.floor(elapsedMinutes / 60);
+
+    if (elapsedHours < 24) {
+        return `${elapsedHours} jam lalu`;
+    }
+
+    return dateFormatter.format(date);
+}
+
+function loanStatusClass(loan: DashboardLoan): string {
+    if (loan.isOverdue) {
+        return 'bg-rose-50 text-rose-700';
+    }
+
+    if (loan.status === 'menunggu') {
+        return 'bg-amber-50 text-amber-800';
+    }
+
+    if (loan.status === 'dipinjam' || loan.status === 'disetujui') {
+        return 'bg-sky-100 text-sky-800';
+    }
+
+    if (loan.status === 'dikembalikan') {
+        return 'bg-emerald-50 text-emerald-700';
+    }
+
+    return 'bg-slate-100 text-slate-600';
+}
 
 export default function AdminDashboard({
     stats,
     trend,
     popularBooks,
-    popularCategories,
-    activeMembers,
+    recentLoans,
+    recentMessages,
     lowStock,
 }: DashboardProps): ReactElement {
-    const coreCards = [
-        { label: 'Buku fisik', value: stats.physicalTitles, detail: 'Judul cetak aktif', href: '/admin/buku?type=fisik' },
-        { label: 'Ebook', value: stats.ebookTitles, detail: 'Judul digital aktif', href: '/admin/buku?type=ebook' },
-        { label: 'Anggota aktif', value: stats.members, detail: 'Akun anggota terdaftar', href: '/admin/pengguna?role=pengguna&status=aktif' },
-        { label: 'Sedang dipinjam', value: stats.borrowed, detail: 'Sirkulasi buku berjalan', href: '/admin/peminjaman?status=dipinjam' },
+    const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date());
+    const hasReadingActivity = trend.some((day) => day.total > 0);
+    const popularBooksWithReads = popularBooks.filter((book) => book.reads > 0).slice(0, 4);
+
+    const summaryCards = [
+        {
+            label: 'Total buku',
+            value: stats.totalBooks,
+            detail: `${numberFormatter.format(stats.physicalTitles)} fisik · ${numberFormatter.format(stats.ebookTitles)} ebook`,
+            href: '/admin/buku',
+        },
+        {
+            label: 'Sedang dipinjam',
+            value: stats.borrowed,
+            detail: `${numberFormatter.format(stats.overdue)} terlambat`,
+            href: '/admin/peminjaman?status=dipinjam',
+            warning: stats.overdue > 0,
+        },
+        {
+            label: 'Pengguna aktif',
+            value: stats.members,
+            detail: 'Akun anggota terdaftar',
+            href: '/admin/pengguna?role=pengguna&status=aktif',
+        },
+        {
+            label: 'Peminjaman bulan ini',
+            value: stats.monthlyLoans,
+            detail: 'Pengajuan sejak awal bulan',
+            href: '/admin/peminjaman',
+        },
     ];
 
-    const attentionCards = [
+    const attentionItems = [
         {
             label: 'Menunggu persetujuan',
             value: stats.waiting,
-            detail: 'Pengajuan pinjam baru',
             href: '/admin/peminjaman?status=menunggu',
-            statusText: stats.waiting > 0 ? 'Perlu ditinjau' : 'Terkendali',
-            tone: stats.waiting > 0 ? 'bg-accent/15 text-accent-foreground ring-accent/25' : 'bg-slate-100 text-slate-600 ring-slate-500/15',
-            dot: stats.waiting > 0 ? 'bg-accent' : 'bg-slate-400',
+            className: 'text-amber-800',
         },
         {
             label: 'Peminjaman terlambat',
             value: stats.overdue,
-            detail: 'Melewati jatuh tempo',
             href: '/admin/peminjaman?status=dipinjam',
-            statusText: stats.overdue > 0 ? 'Perlu tindak lanjut' : 'Tidak ada',
-            tone: stats.overdue > 0 ? 'bg-status-overdue/10 text-status-overdue ring-status-overdue/20' : 'bg-slate-100 text-slate-600 ring-slate-500/15',
-            dot: stats.overdue > 0 ? 'bg-status-overdue' : 'bg-slate-400',
+            className: 'text-rose-700',
         },
         {
             label: 'Pesan belum dibaca',
             value: stats.unreadMessages,
-            detail: 'Percakapan dari anggota',
             href: '/admin/chat',
-            statusText: stats.unreadMessages > 0 ? 'Perlu balasan' : 'Semua terbaca',
-            tone: stats.unreadMessages > 0 ? 'bg-sky-50 text-sky-800 ring-sky-700/20' : 'bg-slate-100 text-slate-600 ring-slate-500/15',
-            dot: stats.unreadMessages > 0 ? 'bg-sky-600' : 'bg-slate-400',
+            className: 'text-sky-800',
         },
     ];
-
-    const hasReadingActivity = trend.some((day) => day.total > 0);
-    const totalTrendEbook = trend.reduce((sum, day) => sum + day.ebook, 0);
-    const totalTrendPhysical = trend.reduce((sum, day) => sum + day.fisik, 0);
-    const popularBooksWithReads = popularBooks.filter((book) => book.reads > 0);
-    const maxCategoryReads = Math.max(1, ...popularCategories.map((category) => category.reads));
-    const maxMemberReads = Math.max(1, ...activeMembers.map((member) => member.reads));
-    const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date());
 
     return (
         <>
             <Head title="Dashboard admin" />
             <AdminLayout>
-                <main className="mx-auto max-w-7xl">
-                    <AdminPageHeader
-                        actions={
-                            <>
-                                <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right shadow-xs">
-                                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Hari ini</span>
-                                    <span className="block text-xs font-semibold text-slate-700 sm:text-sm">{today}</span>
+                <main className="mx-auto max-w-7xl space-y-5">
+                    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p className="text-xs font-medium text-slate-500">{today} · Ringkasan aktivitas perpustakaan</p>
+                            <h1 className="mt-1 text-2xl font-bold tracking-tight text-sky-950 sm:text-3xl">Dashboard</h1>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 sm:flex">
+                            <Link
+                                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-sky-200 bg-white px-4 text-xs font-semibold text-sky-800 shadow-sm transition hover:bg-sky-50 sm:text-sm"
+                                href="/admin/pengguna/tambah"
+                            >
+                                Tambah Pengguna
+                            </Link>
+                            <Link
+                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800 sm:text-sm"
+                                href="/admin/buku/tambah"
+                            >
+                                Tambah Buku
+                            </Link>
+                        </div>
+                    </header>
+
+                    <section aria-label="Ringkasan perpustakaan" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {summaryCards.map((card) => (
+                            <Link
+                                className="group min-w-0 rounded-2xl border border-white bg-white/90 p-4 shadow-[0_8px_24px_-16px_rgba(12,74,110,0.28)] transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md sm:p-5"
+                                href={card.href}
+                                key={card.label}
+                            >
+                                <div className="flex items-center gap-2">
+                                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${card.warning ? 'bg-rose-500' : 'bg-sky-600'}`} />
+                                    <p className="truncate text-xs font-semibold text-slate-500">{card.label}</p>
+                                </div>
+                                <p className="mt-3 text-3xl font-bold tracking-tight text-sky-900 tabular-nums sm:text-[2rem]">
+                                    {numberFormatter.format(card.value)}
+                                </p>
+                                <p className={`mt-1 text-xs ${card.warning ? 'font-medium text-rose-700' : 'text-slate-500'}`}>{card.detail}</p>
+                            </Link>
+                        ))}
+                    </section>
+
+                    <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+                        <section className="min-w-0 rounded-2xl border border-white bg-white/90 p-4 shadow-[0_8px_24px_-16px_rgba(12,74,110,0.28)] sm:p-5">
+                            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-sky-100 pb-4">
+                                <div>
+                                    <h2 className="text-sm font-bold text-sky-900 sm:text-base">Rekap statistik baca</h2>
+                                    <p className="mt-1 text-xs text-slate-500">Buku dibaca per hari, 7 hari terakhir</p>
                                 </div>
                                 <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl bg-sky-800 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900"
+                                    className="inline-flex min-h-9 items-center rounded-lg border border-sky-200 px-3 text-xs font-semibold text-sky-800 transition hover:bg-sky-50"
                                     href="/admin/statistik"
                                 >
                                     Lihat statistik
                                 </Link>
-                            </>
-                        }
-                        description="Ringkasan koleksi, sirkulasi peminjaman, dan hal yang membutuhkan perhatian hari ini."
-                        eyebrow="Ruang administrasi"
-                        title="Dashboard"
-                    />
-
-                    <section aria-label="Ringkasan koleksi dan sirkulasi" className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                        {coreCards.map((card) => (
-                            <Link
-                                className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/[0.04]"
-                                href={card.href}
-                                key={card.label}
-                            >
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{card.label}</span>
-                                    <span className="text-xs font-semibold text-sky-700 opacity-0 transition-opacity group-hover:opacity-100">
-                                        Kelola
-                                    </span>
+                            </div>
+                            {hasReadingActivity ? (
+                                <div className="mt-4 h-64 sm:h-72">
+                                    <ResponsiveContainer height="100%" width="100%">
+                                        <BarChart data={trend} margin={{ top: 8, right: 4, bottom: 0, left: -18 }}>
+                                            <CartesianGrid stroke="#e6f0f7" vertical={false} />
+                                            <XAxis axisLine={false} dataKey="date" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} />
+                                            <YAxis allowDecimals={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} width={34} />
+                                            <Tooltip
+                                                contentStyle={{
+                                                    backgroundColor: '#ffffff',
+                                                    border: '1px solid #dbeafe',
+                                                    borderRadius: 12,
+                                                    boxShadow: '0 10px 30px rgb(15 23 42 / 8%)',
+                                                    fontSize: 12,
+                                                }}
+                                                cursor={{ fill: '#f0f9ff' }}
+                                            />
+                                            <Legend align="left" iconSize={8} iconType="circle" wrapperStyle={{ paddingTop: 12, fontSize: 11 }} />
+                                            <Bar dataKey="fisik" fill="#0369a1" name="Fisik" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="ebook" fill="#7dd3fc" name="Ebook" radius={[4, 4, 0, 0]} />
+                                        </BarChart>
+                                    </ResponsiveContainer>
                                 </div>
-                                <p className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums sm:text-4xl">
-                                    {card.value}
-                                </p>
-                                <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">{card.detail}</p>
-                            </Link>
-                        ))}
-                    </section>
-
-                    <section aria-label="Tindakan yang perlu diperhatikan" className="mt-4 grid gap-4 sm:grid-cols-3">
-                        {attentionCards.map((card) => (
-                            <Link
-                                className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/[0.04]"
-                                href={card.href}
-                                key={card.label}
-                            >
-                                <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-800">{card.label}</p>
-                                    <p className="mt-0.5 text-xs text-slate-500">{card.detail}</p>
-                                    <span className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${card.tone}`}>
-                                        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${card.dot}`} />
-                                        {card.statusText}
-                                    </span>
+                            ) : (
+                                <div className="mt-4 flex min-h-60 flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-sky-50/60 px-5 text-center">
+                                    <p className="text-sm font-semibold text-slate-700">Belum ada aktivitas membaca minggu ini</p>
+                                    <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">Grafik akan terisi setelah anggota membaca ebook atau meminjam buku fisik.</p>
                                 </div>
-                                <span className="shrink-0 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                                    {card.value}
-                                </span>
-                            </Link>
-                        ))}
-                    </section>
+                            )}
+                        </section>
 
-                    <section className="glass-card mt-6 p-6">
-                        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                            <div>
-                                <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Tren aktivitas membaca</h2>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Perbandingan pembacaan ebook dan pengambilan buku fisik dalam 7 hari terakhir.
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 tabular-nums">
-                                <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
-                                    Ebook: <strong className="font-semibold text-slate-900">{totalTrendEbook}</strong>
-                                </span>
-                                <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
-                                    Fisik: <strong className="font-semibold text-slate-900">{totalTrendPhysical}</strong>
-                                </span>
-                            </div>
-                        </div>
-                        {hasReadingActivity ? (
-                            <div className="mt-6 h-64 sm:h-72">
-                                <ResponsiveContainer height="100%" width="100%">
-                                    <LineChart data={trend} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
-                                        <CartesianGrid stroke="var(--color-highlight)" vertical={false} />
-                                        <XAxis axisLine={false} dataKey="date" tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} />
-                                        <YAxis allowDecimals={false} axisLine={false} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} width={42} />
-                                        <Tooltip
-                                            contentStyle={{
-                                                backgroundColor: 'var(--color-surface)',
-                                                border: '1px solid var(--color-border)',
-                                                borderRadius: 12,
-                                                boxShadow: '0 10px 30px rgb(15 23 42 / 8%)',
-                                                fontSize: 13,
-                                            }}
-                                            cursor={{ stroke: 'var(--color-muted)', strokeDasharray: '4 4' }}
-                                        />
-                                        <Legend align="left" iconSize={8} iconType="circle" wrapperStyle={{ paddingTop: 14, fontSize: 12 }} />
-                                        <Line activeDot={{ r: 5, strokeWidth: 0 }} dataKey="ebook" dot={{ r: 3, strokeWidth: 0 }} name="Ebook" stroke="var(--color-primary)" strokeWidth={2.5} type="monotone" />
-                                        <Line activeDot={{ r: 5, strokeWidth: 0 }} dataKey="fisik" dot={{ r: 3, strokeWidth: 0 }} name="Buku fisik" stroke="var(--color-accent)" strokeWidth={2.5} type="monotone" />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </div>
-                        ) : (
-                            <div className="mt-6 flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 text-center">
-                                <p className="text-sm font-semibold text-slate-700">Belum ada aktivitas membaca dalam 7 hari terakhir</p>
-                                <p className="mt-1 max-w-sm text-sm text-slate-500">
-                                    Grafik akan terisi otomatis setelah anggota membuka ebook atau mengambil buku fisik.
-                                </p>
-                            </div>
-                        )}
-                    </section>
-
-                    <div className="mt-6 grid gap-5 xl:grid-cols-2">
-                        <section className="glass-card p-6">
-                            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                        <section className="min-w-0 rounded-2xl border border-white bg-white/90 p-4 shadow-[0_8px_24px_-16px_rgba(12,74,110,0.28)] sm:p-5">
+                            <div className="flex items-start justify-between gap-3 border-b border-sky-100 pb-4">
                                 <div>
-                                    <h2 className="text-base font-semibold text-slate-900">10 buku terpopuler</h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">Judul dengan jumlah pembacaan terbanyak</p>
+                                    <h2 className="text-sm font-bold text-sky-900 sm:text-base">Buku terpopuler</h2>
+                                    <p className="mt-1 text-xs text-slate-500">Judul dengan jumlah pembacaan terbanyak</p>
                                 </div>
                                 <Link
-                                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-sky-200 px-3 text-xs font-semibold text-sky-800 transition hover:bg-sky-50"
                                     href="/admin/statistik"
                                 >
                                     Laporan
                                 </Link>
                             </div>
-                            <ol className="mt-2 divide-y divide-slate-100">
+                            <ol className="divide-y divide-sky-50">
                                 {popularBooksWithReads.length > 0 ? popularBooksWithReads.map((book, index) => (
-                                    <li className="flex items-center justify-between gap-4 py-3 text-sm" key={`${book.title}-${index}`}>
+                                    <li className="flex min-w-0 items-center justify-between gap-3 py-3" key={`${book.title}-${index}`}>
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 tabular-nums">
+                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-[11px] font-bold text-sky-800 tabular-nums">
                                                 {String(index + 1).padStart(2, '0')}
                                             </span>
                                             <div className="min-w-0">
-                                                <p className="truncate font-medium text-slate-900">{book.title}</p>
-                                                <p className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-                                                    <span className="truncate">{book.category}</span>
-                                                    <span aria-hidden="true">·</span>
-                                                    <span>{book.type === 'ebook' ? 'Ebook' : 'Fisik'}</span>
-                                                </p>
+                                                <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">{book.title}</p>
+                                                <p className="mt-0.5 truncate text-[11px] text-slate-500">{book.category}</p>
                                             </div>
                                         </div>
-                                        <span className="shrink-0 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums ring-1 ring-inset ring-slate-200/80">
-                                            {book.reads} kali
-                                        </span>
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <span className="hidden rounded-full bg-sky-50 px-2 py-1 text-[10px] font-semibold text-sky-800 sm:inline-flex">
+                                                {book.type === 'ebook' ? 'Ebook' : 'Fisik'}
+                                            </span>
+                                            <span className="text-[11px] font-bold text-sky-800 tabular-nums">{numberFormatter.format(book.reads)}×</span>
+                                        </div>
                                     </li>
                                 )) : (
                                     <li className="py-10 text-center text-sm text-slate-500">Belum ada aktivitas baca tercatat.</li>
                                 )}
                             </ol>
                         </section>
+                    </div>
 
-                        <section className="glass-card p-6">
-                            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                    <section className="overflow-hidden rounded-2xl border border-white bg-white/90 shadow-[0_8px_24px_-16px_rgba(12,74,110,0.28)]">
+                        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
+                            <div>
+                                <h2 className="text-sm font-bold text-sky-900 sm:text-base">Peminjaman terbaru</h2>
+                                <p className="mt-1 text-xs text-slate-500">Lima transaksi terakhir</p>
+                            </div>
+                            <Link
+                                className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-sky-200 px-3 text-xs font-semibold text-sky-800 transition hover:bg-sky-50"
+                                href="/admin/peminjaman"
+                            >
+                                Semua peminjaman
+                            </Link>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[720px] border-collapse text-left">
+                                <thead className="bg-sky-50/80 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                                    <tr>
+                                        <th className="px-5 py-3">Peminjam</th>
+                                        <th className="px-4 py-3">NIS</th>
+                                        <th className="px-4 py-3">Buku</th>
+                                        <th className="px-4 py-3">Tanggal pinjam</th>
+                                        <th className="px-4 py-3">Jatuh tempo</th>
+                                        <th className="px-5 py-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-sky-50 text-xs text-slate-600">
+                                    {recentLoans.length > 0 ? recentLoans.map((loan) => (
+                                        <tr className="transition-colors hover:bg-sky-50/50" key={loan.id}>
+                                            <td className="whitespace-nowrap px-5 py-3 font-semibold text-sky-900">{loan.member}</td>
+                                            <td className="whitespace-nowrap px-4 py-3 tabular-nums">{loan.nis ?? '—'}</td>
+                                            <td className="max-w-56 truncate px-4 py-3 font-medium text-slate-700">{loan.title}</td>
+                                            <td className="whitespace-nowrap px-4 py-3">{formatDate(loan.loanedAt)}</td>
+                                            <td className="whitespace-nowrap px-4 py-3">{formatDate(loan.dueAt)}</td>
+                                            <td className="whitespace-nowrap px-5 py-3">
+                                                <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${loanStatusClass(loan)}`}>
+                                                    {loan.isOverdue ? 'Terlambat' : loanStatusLabels[loan.status]}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    )) : (
+                                        <tr>
+                                            <td className="px-5 py-10 text-center text-sm text-slate-500" colSpan={6}>Belum ada transaksi peminjaman.</td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <section className="min-w-0 rounded-2xl border border-white bg-white/90 p-4 shadow-[0_8px_24px_-16px_rgba(12,74,110,0.28)] sm:p-5">
+                            <div className="flex items-start justify-between gap-3 border-b border-sky-100 pb-4">
                                 <div>
-                                    <h2 className="text-base font-semibold text-slate-900">Kategori populer</h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">Distribusi minat baca per klasifikasi</p>
+                                    <h2 className="text-sm font-bold text-sky-900 sm:text-base">Pesan masuk</h2>
+                                    <p className="mt-1 text-xs text-slate-500">Percakapan terbaru dari anggota</p>
                                 </div>
                                 <Link
-                                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                                    href="/admin/kategori"
+                                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-sky-200 px-3 text-xs font-semibold text-sky-800 transition hover:bg-sky-50"
+                                    href="/admin/chat"
                                 >
-                                    Kategori
+                                    Buka chat
                                 </Link>
                             </div>
-                            <ol className="mt-4 space-y-4">
-                                {popularCategories.map((category, index) => (
-                                    <li className="space-y-1.5" key={category.name}>
-                                        <div className="flex items-center justify-between gap-4 text-sm">
-                                            <span className="flex min-w-0 items-center gap-2.5 font-medium text-slate-800">
-                                                <span className="text-xs font-semibold text-slate-400 tabular-nums">
-                                                    {String(index + 1).padStart(2, '0')}
-                                                </span>
-                                                <span className="truncate">{category.name}</span>
-                                            </span>
-                                            <span className="shrink-0 text-xs font-semibold text-slate-600 tabular-nums">
-                                                {category.reads} kali
-                                            </span>
+                            <ul className="space-y-2 pt-3">
+                                {recentMessages.length > 0 ? recentMessages.map((message) => (
+                                    <li className="rounded-xl bg-sky-50/70 px-3 py-3" key={message.id}>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <p className="truncate text-xs font-semibold text-sky-900">{message.sender}</p>
+                                            <time className="shrink-0 text-[10px] text-slate-500">{formatMessageTime(message.createdAt)}</time>
                                         </div>
-                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                                            <div
-                                                className="h-full rounded-full bg-sky-700 transition-all"
-                                                style={{ width: `${Math.max(8, Math.round((category.reads / maxCategoryReads) * 100))}%` }}
-                                            />
-                                        </div>
+                                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{message.body}</p>
                                     </li>
-                                ))}
-                                {popularCategories.length === 0 && (
-                                    <li className="py-10 text-center text-sm text-slate-500">Belum ada aktivitas kategori.</li>
+                                )) : (
+                                    <li className="py-8 text-center text-sm text-slate-500">Belum ada pesan dari anggota.</li>
                                 )}
-                            </ol>
+                            </ul>
                         </section>
 
-                        <section className="glass-card p-6">
-                            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                        <section className="min-w-0 rounded-2xl border border-white bg-white/90 p-4 shadow-[0_8px_24px_-16px_rgba(12,74,110,0.28)] sm:p-5">
+                            <div className="flex items-start justify-between gap-3 border-b border-sky-100 pb-4">
                                 <div>
-                                    <h2 className="text-base font-semibold text-slate-900">Anggota teraktif</h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">Pembaca dengan intensitas tertinggi</p>
+                                    <h2 className="text-sm font-bold text-sky-900 sm:text-base">Perlu perhatian</h2>
+                                    <p className="mt-1 text-xs text-slate-500">Ringkasan yang perlu ditindaklanjuti</p>
                                 </div>
-                                <Link
-                                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                                    href="/admin/pengguna"
-                                >
-                                    Anggota
-                                </Link>
                             </div>
-                            <ol className="mt-4 space-y-4">
-                                {activeMembers.map((member) => (
-                                    <li className="space-y-1.5" key={member.username}>
-                                        <div className="flex items-center justify-between gap-4 text-sm">
-                                            <span className="flex min-w-0 items-center gap-2.5">
-                                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-50 text-xs font-semibold text-sky-800 ring-1 ring-inset ring-sky-200/70">
-                                                    {member.username.slice(0, 1).toUpperCase()}
-                                                </span>
-                                                <span className="truncate font-medium text-slate-800">{member.username}</span>
-                                            </span>
-                                            <span className="shrink-0 text-xs font-semibold text-slate-600 tabular-nums">
-                                                {member.reads} kali
-                                            </span>
-                                        </div>
-                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                                            <div
-                                                className="h-full rounded-full bg-sky-600 transition-all"
-                                                style={{ width: `${Math.max(8, Math.round((member.reads / maxMemberReads) * 100))}%` }}
-                                            />
-                                        </div>
-                                    </li>
-                                ))}
-                                {activeMembers.length === 0 && (
-                                    <li className="py-10 text-center text-sm text-slate-500">Belum ada aktivitas anggota.</li>
-                                )}
-                            </ol>
-                        </section>
-
-                        <section className="glass-card p-6">
-                            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-                                <div>
-                                    <h2 className="text-base font-semibold text-slate-900">Stok menipis</h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">Buku fisik dengan stok tersedia maksimal 2 eksemplar</p>
-                                </div>
-                                {lowStock.length > 0 && (
-                                    <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-foreground ring-1 ring-inset ring-accent/25 tabular-nums">
-                                        {lowStock.length} judul
-                                    </span>
-                                )}
-                            </div>
-                            <ul className="mt-2 divide-y divide-slate-100">
-                                {lowStock.map((book) => (
-                                    <li key={book.id}>
-                                        <Link
-                                            className="flex items-center justify-between gap-4 rounded-xl px-2 py-3 text-sm transition hover:bg-slate-50"
-                                            href={`/admin/buku/${book.id}/ubah`}
-                                        >
-                                            <span className="truncate font-medium text-slate-800">{book.title}</span>
-                                            <span
-                                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset tabular-nums ${
-                                                    book.stock_available === 0
-                                                        ? 'bg-status-overdue/10 text-status-overdue ring-status-overdue/20'
-                                                        : 'bg-accent/15 text-accent-foreground ring-accent/25'
-                                                }`}
-                                            >
-                                                {book.stock_available === 0 ? 'Stok habis' : `Sisa ${book.stock_available}`}
-                                            </span>
+                            <ul className="mt-2 divide-y divide-sky-50">
+                                {attentionItems.map((item) => (
+                                    <li key={item.label}>
+                                        <Link className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 text-xs transition hover:bg-sky-50" href={item.href}>
+                                            <span className="font-medium text-slate-600">{item.label}</span>
+                                            <span className={`font-bold tabular-nums ${item.className}`}>{numberFormatter.format(item.value)}</span>
                                         </Link>
                                     </li>
                                 ))}
-                                {lowStock.length === 0 && (
-                                    <li className="py-10 text-center text-sm text-slate-500">Seluruh stok buku fisik dalam kondisi aman.</li>
-                                )}
                             </ul>
+                            <div className="mt-3 border-t border-sky-100 pt-3">
+                                <div className="mb-1.5 flex items-center justify-between gap-3">
+                                    <h3 className="text-xs font-semibold text-slate-700">Stok menipis</h3>
+                                    <Link className="text-[11px] font-semibold text-sky-800 hover:underline" href="/admin/buku">Kelola buku</Link>
+                                </div>
+                                {lowStock.length > 0 ? (
+                                    <ul className="divide-y divide-sky-50">
+                                        {lowStock.slice(0, 3).map((book) => (
+                                            <li className="flex items-center justify-between gap-3 py-2 text-xs" key={book.id}>
+                                                <span className="truncate font-medium text-slate-600">{book.title}</span>
+                                                <span className={`shrink-0 font-semibold ${book.stock_available === 0 ? 'text-rose-700' : 'text-amber-800'}`}>
+                                                    {book.stock_available === 0 ? 'Habis' : `Sisa ${book.stock_available}`}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="py-3 text-xs text-slate-500">Seluruh stok buku fisik dalam kondisi aman.</p>
+                                )}
+                            </div>
                         </section>
                     </div>
                 </main>

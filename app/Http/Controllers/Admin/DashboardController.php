@@ -8,8 +8,8 @@ use App\Models\Loan;
 use App\Models\Message;
 use App\Models\ReadingLog;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,6 +19,8 @@ class DashboardController extends Controller
     {
         $today = today();
         $trendStart = $today->copy()->subDays(6);
+        $monthStart = $today->copy()->startOfMonth();
+        $monthEnd = $today->copy()->endOfMonth();
         $dailyLogs = ReadingLog::query()
             ->whereDate('read_date', '>=', $trendStart->toDateString())
             ->whereDate('read_date', '<=', $today->toDateString())
@@ -52,43 +54,59 @@ class DashboardController extends Controller
                 'reads' => $book->reading_logs_count,
             ]);
 
-        $popularCategories = DB::table('reading_logs')
-            ->join('books', 'books.id', '=', 'reading_logs.book_id')
-            ->join('categories', 'categories.id', '=', 'books.category_id')
-            ->select('categories.name')
-            ->selectRaw('COUNT(*) as reads')
-            ->groupBy('categories.id', 'categories.name')
-            ->orderByDesc('reads')
+        $recentLoans = Loan::query()
+            ->with(['user:id,username,nis', 'book:id,title'])
+            ->orderByDesc('requested_at')
+            ->orderByDesc('id')
             ->limit(5)
-            ->get();
+            ->get(['id', 'user_id', 'book_id', 'status', 'requested_at', 'borrowed_at', 'due_at'])
+            ->map(fn (Loan $loan): array => [
+                'id' => $loan->id,
+                'member' => $loan->user->username,
+                'nis' => $loan->user->nis,
+                'title' => $loan->book->title,
+                'loanedAt' => ($loan->borrowed_at ?? $loan->requested_at)->toDateString(),
+                'dueAt' => $loan->due_at?->toDateString(),
+                'status' => $loan->status,
+                'isOverdue' => $loan->status === Loan::STATUS_BORROWED && $loan->due_at?->isPast() === true,
+            ]);
 
-        $activeMembers = DB::table('reading_logs')
-            ->join('users', 'users.id', '=', 'reading_logs.user_id')
-            ->where('users.role', 'pengguna')
-            ->select('users.username')
-            ->selectRaw('COUNT(*) as reads')
-            ->groupBy('users.id', 'users.username')
-            ->orderByDesc('reads')
-            ->limit(5)
-            ->get();
+        $recentMessages = Message::query()
+            ->with('sender:id,username')
+            ->whereHas('sender', fn (Builder $query) => $query->where('role', 'pengguna'))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get(['id', 'sender_id', 'body', 'created_at'])
+            ->map(fn (Message $message): array => [
+                'id' => $message->id,
+                'sender' => $message->sender->username,
+                'body' => $message->body,
+                'createdAt' => $message->created_at?->toIso8601String(),
+            ]);
+
+        $physicalTitles = Book::query()->where('is_active', true)->where('type', 'fisik')->count();
+        $ebookTitles = Book::query()->where('is_active', true)->where('type', 'ebook')->count();
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
-                'physicalTitles' => Book::query()->where('is_active', true)->where('type', 'fisik')->count(),
-                'ebookTitles' => Book::query()->where('is_active', true)->where('type', 'ebook')->count(),
+                'physicalTitles' => $physicalTitles,
+                'ebookTitles' => $ebookTitles,
+                'totalBooks' => $physicalTitles + $ebookTitles,
                 'members' => User::query()->where('role', 'pengguna')->where('is_active', true)->count(),
                 'borrowed' => Loan::query()->where('status', Loan::STATUS_BORROWED)->count(),
                 'overdue' => Loan::query()->where('status', Loan::STATUS_BORROWED)->where('due_at', '<', now())->count(),
                 'waiting' => Loan::query()->where('status', Loan::STATUS_WAITING)->count(),
+                'monthlyLoans' => Loan::query()->whereBetween('requested_at', [$monthStart, $monthEnd])->count(),
                 'unreadMessages' => Message::query()
                     ->whereNull('read_at')
-                    ->whereHas('sender', fn ($query) => $query->where('role', 'pengguna'))
+                    ->whereHas('sender', fn (Builder $query) => $query->where('role', 'pengguna'))
                     ->count(),
             ],
             'trend' => $trend,
             'popularBooks' => $popularBooks,
-            'popularCategories' => $popularCategories,
-            'activeMembers' => $activeMembers,
+            'recentLoans' => $recentLoans,
+            'recentMessages' => $recentMessages,
             'lowStock' => Book::query()
                 ->where('is_active', true)
                 ->where('type', 'fisik')

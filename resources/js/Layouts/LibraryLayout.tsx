@@ -66,7 +66,7 @@ type SharedProps = {
         user: { id: number; username: string; role: string } | null;
     };
     notificationCount: number;
-    flash?: { success?: string; status?: string };
+    flash?: { success?: string; status?: string; bookCreated?: string };
 };
 
 type LibraryLayoutProps = {
@@ -132,21 +132,42 @@ const userFooterMenu: MenuItem[] = [
 ];
 
 export default function LibraryLayout({ children, role }: LibraryLayoutProps): ReactElement {
-    const { props, url } = usePage<SharedProps>();
+    const { flash, props, url } = usePage<SharedProps>();
     const [menuOpen, setMenuOpen] = useState(false);
     const [search, setSearch] = useState(new URLSearchParams(url.split('?')[1] ?? '').get('q') ?? '');
     const [footerVisible, setFooterVisible] = useState(true);
     const [navbarVisible, setNavbarVisible] = useState(true);
     const [chatMenuOpen, setChatMenuOpen] = useState(false);
+    const [successToast, setSuccessToast] = useState<string | null>(null);
     const chatMenuButtonRef = useRef<HTMLButtonElement>(null);
+    const successDialogRef = useRef<HTMLDialogElement>(null);
     const activePath = url.split('?')[0];
     const username = props.auth?.user?.username ?? 'Akun';
     const unreadNotifications = props.notificationCount ?? 0;
+    const successMessage = typeof flash.bookCreated === 'string'
+        ? flash.bookCreated
+        : props.flash?.success ?? null;
 
     useEffect(() => {
         setSearch(new URLSearchParams(url.split('?')[1] ?? '').get('q') ?? '');
         setChatMenuOpen(false);
     }, [url]);
+
+    useEffect(() => {
+        if (!successMessage) {
+            return;
+        }
+
+        setSuccessToast(successMessage);
+    }, [successMessage]);
+
+    useEffect(() => {
+        const dialog = successDialogRef.current;
+
+        if (successToast && dialog && !dialog.open) {
+            dialog.showModal();
+        }
+    }, [successToast]);
 
     useEffect(() => {
         if (!chatMenuOpen) {
@@ -225,9 +246,13 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
             <Link
                 aria-current={active ? 'page' : undefined}
                 className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
-                    active
-                        ? 'bg-white text-sky-950 shadow-sm ring-1 ring-sky-100/80'
-                        : 'text-sky-100/80 hover:bg-white/[0.08] hover:text-white'
+                    role === 'admin'
+                        ? active
+                            ? 'bg-sky-700 text-white shadow-sm'
+                            : 'text-slate-600 hover:bg-white hover:text-sky-800'
+                        : active
+                          ? 'bg-white text-sky-950 shadow-sm ring-1 ring-sky-100/80'
+                          : 'text-sky-100/80 hover:bg-white/[0.08] hover:text-white'
                 }`}
                 href={item.href}
                 key={item.href}
@@ -235,7 +260,13 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
             >
                 {item.icon && (
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                        active ? 'bg-sky-100 text-sky-700' : 'text-sky-200/80 group-hover:text-white'
+                        role === 'admin'
+                            ? active
+                                ? 'bg-white/15 text-white'
+                                : 'bg-sky-50 text-sky-700 group-hover:bg-white'
+                            : active
+                              ? 'bg-sky-100 text-sky-700'
+                              : 'text-sky-200/80 group-hover:text-white'
                     }`}>
                         <NavIcon name={item.icon} className="h-[18px] w-[18px]" />
                     </span>
@@ -251,7 +282,7 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                 <div className="space-y-5">
                     {adminMenuGroups.map((group) => (
                         <div key={group.title}>
-                            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-sky-100/45">
+                            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                 {group.title}
                             </p>
                             <div className="space-y-0.5">
@@ -269,36 +300,64 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
     const bottomMenu = role === 'admin' ? adminMobileBottomMenu : userMenu.slice(0, 4);
 
     return (
-        <div className="min-h-dvh">
+        <div className={role === 'admin' ? 'min-h-dvh bg-[#eaf4fb]' : 'min-h-dvh'}>
             <a
                 className="sr-only fixed left-4 top-4 z-50 rounded-xl bg-white px-4 py-3 font-semibold text-sky-950 shadow-lg focus:not-sr-only"
                 href="#main-content"
             >
                 Lewati ke konten utama
             </a>
+            {successToast && (
+                <dialog
+                    aria-describedby="success-dialog-description"
+                    aria-labelledby="success-dialog-title"
+                    className="success-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-[1.25rem] border border-slate-200 bg-white p-0 text-center shadow-2xl shadow-slate-900/20"
+                    onClose={() => setSuccessToast(null)}
+                    ref={successDialogRef}
+                >
+                    <div className="flex flex-col items-center px-6 pb-8 pt-10 sm:px-8">
+                        <span aria-hidden="true" className="success-dialog-check-icon flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-full border-2 border-emerald-200 text-emerald-600">
+                            <svg className="h-8 w-8" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+                                <path className="success-dialog-checkmark" d="m4.5 12.5 5 5L20 7" />
+                            </svg>
+                        </span>
+                        <h2 className="mt-5 text-base font-bold text-slate-900" id="success-dialog-title">Berhasil!</h2>
+                        <p className="mt-2 text-sm leading-5 text-slate-600" id="success-dialog-description">{successToast}</p>
+                        <button
+                            autoFocus
+                            className="mt-5 inline-flex min-h-10 w-40 items-center justify-center gap-1.5 rounded-md bg-green-600 px-4 text-sm font-bold text-white shadow-lg shadow-green-600/20 transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+                            onClick={() => successDialogRef.current?.close()}
+                            type="button"
+                        >
+                            <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" viewBox="0 0 24 24">
+                                <path d="m5 12 4 4L19 6" />
+                            </svg>
+                            Tutup
+                        </button>
+                    </div>
+                </dialog>
+            )}
             {role === 'admin' && (
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sky-800/60 bg-sky-950 px-3.5 py-5 text-white shadow-2xl shadow-sky-950/20 lg:flex">
-                <Link className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 transition hover:bg-white/[0.10]" href={role === 'admin' ? '/admin/dashboard' : '/dashboard'}>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm shadow-black/15">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sky-100 bg-[#f7fbff] px-3.5 py-5 text-slate-800 shadow-sm lg:flex">
+                <Link className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-white" href="/admin/dashboard">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-100">
                         <img alt="" className="h-full w-full rounded-lg object-contain" src="/images/pustaka-cendikia-logo.jpeg" />
                     </span>
                     <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold tracking-tight text-white">Pustaka Cendikia</span>
-                        <span className="mt-0.5 block text-[11px] font-medium text-sky-200/75">
-                            {role === 'admin' ? 'Panel Administrasi' : 'Portal Anggota'}
-                        </span>
+                        <span className="block truncate text-sm font-semibold tracking-tight text-sky-950">Pustaka Cendikia</span>
+                        <span className="mt-0.5 block text-[11px] font-medium text-slate-500">Panel Administrasi</span>
                     </span>
                 </Link>
                 <nav aria-label="Menu utama" className="mt-5 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {renderNavigation()}
                 </nav>
-                <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+                <div className="mt-3 space-y-1.5 border-t border-sky-100 pt-3">
                     <Link
                         aria-current={isActive('/notifikasi') ? 'page' : undefined}
                         className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium transition-colors ${
                             isActive('/notifikasi')
-                                ? 'bg-white text-sky-950'
-                                : 'text-sky-100/75 hover:bg-white/[0.06] hover:text-white'
+                                ? 'bg-sky-700 text-white'
+                                : 'text-slate-600 hover:bg-white hover:text-sky-800'
                         }`}
                         href="/notifikasi"
                     >
@@ -306,36 +365,17 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                         <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                                 unreadNotifications > 0
-                                    ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-accent/40'
-                                    : 'bg-white/10 text-sky-100/70'
+                                    ? 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-200'
+                                    : isActive('/notifikasi')
+                                      ? 'bg-white/15 text-white'
+                                      : 'bg-sky-100 text-slate-500'
                             }`}
                         >
                             {unreadNotifications}
                         </span>
                     </Link>
-                    <Link
-                        aria-current={isActive('/profil') ? 'page' : undefined}
-                        className={`mt-1 flex min-h-14 items-center gap-3 rounded-2xl border px-3 transition-colors ${
-                            isActive('/profil') ? 'border-sky-300/40 bg-white text-sky-950' : 'border-white/10 bg-white/[0.05] hover:bg-white/[0.09]'
-                        }`}
-                        href="/profil"
-                    >
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                            isActive('/profil') ? 'bg-sky-100 text-sky-800' : 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/25'
-                        }`}>
-                            {username.slice(0, 1).toUpperCase()}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className={`block truncate text-sm font-semibold ${isActive('/profil') ? 'text-sky-950' : 'text-white'}`}>
-                                {username}
-                            </span>
-                            <span className={`block text-[11px] ${isActive('/profil') ? 'text-sky-700' : 'text-sky-200/70'}`}>
-                                {role === 'admin' ? 'Administrator' : 'Anggota'}
-                            </span>
-                        </span>
-                    </Link>
                     <button
-                        className="min-h-10 w-full rounded-xl px-3 text-left text-sm font-medium text-sky-100/75 transition-colors hover:bg-white/[0.07] hover:text-white"
+                        className="min-h-10 w-full rounded-xl px-3 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-sky-800"
                         onClick={() => router.post('/logout')}
                         type="button"
                     >
@@ -345,7 +385,7 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
             </aside>
             )}
 
-            <div className={role === 'admin' ? 'lg:pl-64' : ''}>
+            <div className={role === 'admin' ? 'min-h-dvh bg-[#eaf4fb] lg:pl-64' : ''}>
                 {role === 'admin' ? (
                 <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:hidden">
                     <Link className="flex items-center gap-2.5 font-semibold text-slate-900" href={role === 'admin' ? '/admin/dashboard' : '/dashboard'}>
@@ -408,28 +448,21 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                 )}
                 {role === 'admin' && menuOpen && (
                     <div className="fixed inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md lg:hidden">
-                        <nav aria-label="Menu utama" className="rounded-2xl bg-sky-950 p-3.5 text-white">
+                        <nav aria-label="Menu utama" className="rounded-2xl border border-sky-100 bg-[#f7fbff] p-3.5 text-slate-800 shadow-lg">
                             {renderNavigation(true)}
-                            <div className="mt-4 space-y-1 border-t border-white/10 pt-3">
+                            <div className="mt-4 space-y-1 border-t border-sky-100 pt-3">
                                 <Link
-                                    className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-sky-100/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                    className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-slate-600 transition-colors hover:bg-white hover:text-sky-800"
                                     href="/notifikasi"
                                     onClick={() => setMenuOpen(false)}
                                 >
                                     <span>Notifikasi</span>
                                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                                        unreadNotifications > 0 ? 'bg-accent text-accent-foreground' : 'bg-white/10'
+                                        unreadNotifications > 0 ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-slate-500'
                                     }`}>{unreadNotifications}</span>
                                 </Link>
-                                <Link
-                                    className="flex min-h-11 items-center rounded-xl px-3 text-sm text-sky-100/80 transition-colors hover:bg-white/[0.06] hover:text-white"
-                                    href="/profil"
-                                    onClick={() => setMenuOpen(false)}
-                                >
-                                    Profil · {username}
-                                </Link>
                                 <button
-                                    className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-sky-100/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                    className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-slate-600 transition-colors hover:bg-white hover:text-sky-800"
                                     onClick={() => router.post('/logout')}
                                     type="button"
                                 >
@@ -446,13 +479,13 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                     id="main-content"
                     tabIndex={-1}
                 >
-                    {(props.flash?.success || props.flash?.status) && (
+                    {props.flash?.status && (
                         <div
                             className="mx-auto mb-6 flex max-w-7xl items-center gap-3 rounded-xl border border-sky-200/80 border-l-4 border-l-sky-600 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-sm"
                             role="status"
                         >
                             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-sky-600" />
-                            <span>{props.flash.success ?? props.flash.status}</span>
+                            <span>{props.flash.status}</span>
                         </div>
                     )}
                     {children}

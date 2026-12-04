@@ -78,7 +78,9 @@ class BookController extends Controller
 
         Book::create($data);
 
-        return redirect()->route('admin.buku.index')->with('success', 'Buku berhasil ditambahkan.');
+        Inertia::flash('bookCreated', 'Buku berhasil ditambahkan.');
+
+        return redirect()->route('admin.buku.index');
     }
 
     public function edit(Book $book): Response
