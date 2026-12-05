@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Loan;
 use App\Models\User;
 use App\Notifications\LoanDueReminder;
+use App\Notifications\LoanStatusNotification;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -63,6 +64,7 @@ class SupplementalFeaturesTest extends TestCase
             'due_at' => now()->addDay(),
         ]);
         $user->notify(new LoanDueReminder($loan->id, 'Buku Tes', now()->addDay()->format('d-m-Y'), today()->toDateString()));
+        $otherUser->notify(new LoanDueReminder($loan->id, 'Buku Pengguna Lain', now()->addDay()->format('d-m-Y'), today()->toDateString()));
         $notification = $user->notifications()->firstOrFail();
 
         $this->actingAs($otherUser)->post("/notifikasi/{$notification->id}/baca")->assertNotFound();
@@ -70,9 +72,44 @@ class SupplementalFeaturesTest extends TestCase
 
         $this->actingAs($user)->get('/notifikasi')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->has('notifications.data', 1));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('notifications.total', 1)
+                ->has('notifications.data', 1)
+                ->missing('accounts'));
         $this->post("/notifikasi/{$notification->id}/baca")->assertRedirect();
         $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_admin_can_view_notifications_grouped_by_account_and_matching_content(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'username' => 'admin']);
+        $firstUser = User::factory()->create(['username' => 'anggota-a']);
+        $secondUser = User::factory()->create(['username' => 'anggota-b']);
+        $message = 'Peminjaman buku berhasil diproses.';
+
+        $this->travelTo(now()->startOfDay());
+        for ($index = 0; $index < 3; $index++) {
+            $firstUser->notify(new LoanStatusNotification('Status peminjaman', $message, 10));
+        }
+
+        $this->travelTo(now()->addMinute());
+        $firstUser->notify(new LoanStatusNotification('Status peminjaman', 'Pesan berbeda.', 11));
+        $secondUser->notify(new LoanStatusNotification('Status peminjaman', $message, 10));
+
+        $this->actingAs($admin)->get('/notifikasi')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('role', 'admin')
+                ->where('accounts.total', 2)
+                ->where('accounts.data.0.username', 'anggota-a')
+                ->where('accounts.data.0.notificationCount', 4)
+                ->has('accounts.data.0.notifications', 2)
+                ->where('accounts.data.0.notifications.0.count', 1)
+                ->where('accounts.data.0.notifications.1.count', 3)
+                ->where('accounts.data.0.notifications.1.unreadCount', 3)
+                ->where('accounts.data.1.username', 'anggota-b')
+                ->where('accounts.data.1.notifications.0.count', 1)
+                ->missing('notifications'));
     }
 
     public function test_due_reminder_command_sends_at_most_one_reminder_per_loan_per_day(): void

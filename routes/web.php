@@ -1,12 +1,10 @@
 <?php
 
-use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Admin\BookController as AdminBookController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\LoanController as AdminLoanController;
-use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StatisticsController as AdminStatisticsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AiChatController;
@@ -85,12 +83,9 @@ Route::middleware(['auth', 'role:pengguna'])->group(function (): void {
 
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'role:admin', 'admin.activity'])
+    ->middleware(['auth', 'role:admin'])
     ->group(function (): void {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
-        Route::get('/pengaturan', [AdminSettingsController::class, 'index'])->name('pengaturan.index');
-        Route::put('/pengaturan', [AdminSettingsController::class, 'update'])->name('pengaturan.update');
-        Route::get('/aktivitas', [AdminActivityLogController::class, 'index'])->name('aktivitas.index');
         Route::get('/chat', [AdminChatController::class, 'index'])->name('chat.index');
         Route::get('/chat/{conversation}', [AdminChatController::class, 'show'])->name('chat.show');
         Route::post('/chat/{conversation}', [AdminChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');

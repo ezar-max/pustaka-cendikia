@@ -140,6 +140,29 @@ body {
             box-shadow var(--motion-standard) ease;
     }
 
+    .ebook-reader-shell:fullscreen {
+        display: flex;
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        flex-direction: column;
+        gap: 0.75rem;
+        border: 0;
+        border-radius: 0;
+        background: #0f172a;
+        padding: 1rem;
+    }
+
+    .ebook-reader-shell:fullscreen .ebook-reader-frame {
+        min-height: 0;
+        flex: 1;
+    }
+
+    .ebook-reader-shell:fullscreen .ebook-reader-pdf {
+        height: 100%;
+        min-height: 0;
+    }
+
     .success-dialog[open] {
         animation: success-dialog-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
         transform-origin: center;

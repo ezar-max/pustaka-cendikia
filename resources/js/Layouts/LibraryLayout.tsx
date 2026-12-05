@@ -108,13 +108,6 @@ const adminMenuGroups: MenuGroup[] = [
             { label: 'Chat', href: '/admin/chat', icon: 'chat' },
         ],
     },
-    {
-        title: 'Sistem',
-        items: [
-            { label: 'Pengaturan', href: '/admin/pengaturan', icon: 'settings' },
-            { label: 'Log Aktivitas', href: '/admin/aktivitas', icon: 'activity' },
-        ],
-    },
 ];
 
 const adminMobileBottomMenu: MenuItem[] = [
@@ -245,11 +238,13 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
         return (
             <Link
                 aria-current={active ? 'page' : undefined}
-                className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
+                className={`group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
                     role === 'admin'
-                        ? active
-                            ? 'bg-sky-700 text-white shadow-sm'
-                            : 'text-slate-600 hover:bg-white hover:text-sky-800'
+                        ? `min-h-10 ${
+                            active
+                                ? 'bg-sky-700 text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-white hover:text-sky-800'
+                        }`
                         : active
                           ? 'bg-white text-sky-950 shadow-sm ring-1 ring-sky-100/80'
                           : 'text-sky-100/80 hover:bg-white/[0.08] hover:text-white'
@@ -258,15 +253,11 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                 key={item.href}
                 onClick={closeMenu ? () => setMenuOpen(false) : undefined}
             >
-                {item.icon && (
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                        role === 'admin'
-                            ? active
-                                ? 'bg-white/15 text-white'
-                                : 'bg-sky-50 text-sky-700 group-hover:bg-white'
-                            : active
-                              ? 'bg-sky-100 text-sky-700'
-                              : 'text-sky-200/80 group-hover:text-white'
+                {role !== 'admin' && item.icon && (
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                        active
+                            ? 'bg-sky-100 text-sky-700'
+                            : 'text-sky-200/80 group-hover:text-white'
                     }`}>
                         <NavIcon name={item.icon} className="h-[18px] w-[18px]" />
                     </span>
@@ -279,10 +270,10 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
     const renderNavigation = (closeMenu = false): ReactNode => {
         if (role === 'admin') {
             return (
-                <div className="space-y-5">
+                <div className="space-y-3">
                     {adminMenuGroups.map((group) => (
                         <div key={group.title}>
-                            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                            <p className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                                 {group.title}
                             </p>
                             <div className="space-y-0.5">
@@ -338,9 +329,9 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                 </dialog>
             )}
             {role === 'admin' && (
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sky-100 bg-[#f7fbff] px-3.5 py-5 text-slate-800 shadow-sm lg:flex">
-                <Link className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-white" href="/admin/dashboard">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-100">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-sky-100 bg-[#f7fbff] px-3 py-4 text-slate-800 shadow-sm lg:flex">
+                <Link className="flex items-center gap-2.5 rounded-2xl px-2 py-1.5 transition hover:bg-white" href="/admin/dashboard">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-100">
                         <img alt="" className="h-full w-full rounded-lg object-contain" src="/images/pustaka-cendikia-logo.jpeg" />
                     </span>
                     <span className="min-w-0">
@@ -348,10 +339,10 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
                         <span className="mt-0.5 block text-[11px] font-medium text-slate-500">Panel Administrasi</span>
                     </span>
                 </Link>
-                <nav aria-label="Menu utama" className="mt-5 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <nav aria-label="Menu utama" className="mt-3 flex-1">
                     {renderNavigation()}
                 </nav>
-                <div className="mt-3 space-y-1.5 border-t border-sky-100 pt-3">
+                <div className="mt-2 space-y-1 border-t border-sky-100 pt-2">
                     <Link
                         aria-current={isActive('/notifikasi') ? 'page' : undefined}
                         className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium transition-colors ${
@@ -385,7 +376,7 @@ export default function LibraryLayout({ children, role }: LibraryLayoutProps): R
             </aside>
             )}
 
-            <div className={role === 'admin' ? 'min-h-dvh bg-[#eaf4fb] lg:pl-64' : ''}>
+            <div className={role === 'admin' ? 'min-h-dvh bg-[#eaf4fb] lg:pl-56' : ''}>
                 {role === 'admin' ? (
                 <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:hidden">
                     <Link className="flex items-center gap-2.5 font-semibold text-slate-900" href={role === 'admin' ? '/admin/dashboard' : '/dashboard'}>

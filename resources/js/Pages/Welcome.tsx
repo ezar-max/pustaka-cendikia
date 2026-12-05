@@ -275,10 +275,6 @@ export default function Welcome(): ReactElement {
 
                 <div className="landing-scroll-content relative z-10 mx-auto flex w-full max-w-[1380px] flex-col gap-10 md:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
                     <div className="max-w-[510px]">
-                        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 backdrop-blur-md" data-reveal-item="">
-                            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky-300" />
-                            <span className="text-[11px] font-semibold tracking-wide text-white sm:text-xs">Ruang baca digital warga sekolah</span>
-                        </div>
                         <h2 className="text-3xl font-bold leading-[1.14] tracking-tight text-white drop-shadow-md sm:text-4xl">
                             Satu ruang baca,<br className="hidden sm:block" /> banyak jalan menuju masa depan.
                         </h2>
