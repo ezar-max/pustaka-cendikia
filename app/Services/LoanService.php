@@ -25,9 +25,25 @@ class LoanService
                 ]);
             }
 
-            if ($book->stock_available < 1) {
+            if ((int) $book->stock_available < 1) {
                 throw ValidationException::withMessages([
                     'book_id' => 'Stok buku sedang tidak tersedia.',
+                ]);
+            }
+
+            $activeStatuses = [
+                Loan::STATUS_WAITING,
+                Loan::STATUS_APPROVED,
+                Loan::STATUS_BORROWED,
+            ];
+            $hasActiveLoanForBook = $user->loans()
+                ->where('book_id', $book->id)
+                ->whereIn('status', $activeStatuses)
+                ->exists();
+
+            if ($hasActiveLoanForBook) {
+                throw ValidationException::withMessages([
+                    'book_id' => 'Kamu sudah memiliki pengajuan atau peminjaman aktif untuk buku ini.',
                 ]);
             }
 
@@ -43,11 +59,7 @@ class LoanService
             }
 
             $activeLoanCount = $user->loans()
-                ->whereIn('status', [
-                    Loan::STATUS_WAITING,
-                    Loan::STATUS_APPROVED,
-                    Loan::STATUS_BORROWED,
-                ])
+                ->whereIn('status', $activeStatuses)
                 ->count();
 
             if ($activeLoanCount >= $this->setting('max_loans', 3)) {
@@ -57,7 +69,7 @@ class LoanService
             }
 
             return $user->loans()->create([
-                'code' => 'PC-'.Str::upper(Str::random(10)),
+                'code' => 'PC-'.Str::upper(Str::random(12)),
                 'book_id' => $book->id,
                 'status' => Loan::STATUS_WAITING,
                 'requested_at' => now(),
@@ -65,12 +77,12 @@ class LoanService
         });
     }
 
-    public function approve(Loan $loan, User $admin): void
+    public function approve(Loan $loan, User $staff): void
     {
-        $this->withLockedLoan($loan->id, function (Loan $loan, Book $book) use ($admin): void {
+        $this->withLockedLoan($loan->id, function (Loan $loan, Book $book) use ($staff): void {
             $this->ensureStatus($loan, Loan::STATUS_WAITING, 'Hanya pengajuan yang menunggu yang dapat disetujui.');
 
-            if (! $book->is_active || $book->type !== 'fisik' || $book->stock_available < 1) {
+            if (! $book->is_active || $book->type !== 'fisik' || (int) $book->stock_available < 1) {
                 throw ValidationException::withMessages([
                     'loan' => 'Stok buku fisik yang aktif tidak tersedia.',
                 ]);
@@ -81,20 +93,20 @@ class LoanService
             $loan->update([
                 'status' => Loan::STATUS_APPROVED,
                 'approved_at' => $now,
-                'approved_by' => $admin->id,
+                'approved_by' => $staff->id,
                 'pickup_deadline' => $now->copy()->addDays($this->setting('pickup_days', 2)),
             ]);
         });
     }
 
-    public function reject(Loan $loan, ?string $adminNote): void
+    public function reject(Loan $loan, ?string $staffNote): void
     {
-        $this->withLockedLoan($loan->id, function (Loan $loan) use ($adminNote): void {
+        $this->withLockedLoan($loan->id, function (Loan $loan) use ($staffNote): void {
             $this->ensureStatus($loan, Loan::STATUS_WAITING, 'Hanya pengajuan yang menunggu yang dapat ditolak.');
 
             $loan->update([
                 'status' => Loan::STATUS_REJECTED,
-                'admin_note' => $adminNote,
+                'admin_note' => $staffNote,
             ]);
         });
     }
@@ -144,7 +156,8 @@ class LoanService
             $lateDays = $dueDate->lt($today) ? (int) $dueDate->diffInDays($today) : 0;
             $fine = $lateDays * $this->setting('fine_per_day', 1000);
 
-            $book->increment('stock_available');
+            $book->stock_available = min((int) $book->stock_total, (int) $book->stock_available + 1);
+            $book->save();
             $loan->update([
                 'status' => Loan::STATUS_RETURNED,
                 'returned_at' => now(),
@@ -163,7 +176,8 @@ class LoanService
             }
 
             if ($loan->status === Loan::STATUS_APPROVED) {
-                $book->increment('stock_available');
+                $book->stock_available = min((int) $book->stock_total, (int) $book->stock_available + 1);
+                $book->save();
             }
 
             $loan->update(['status' => Loan::STATUS_CANCELLED]);
@@ -184,6 +198,18 @@ class LoanService
             if ($loan->extended_count >= $this->setting('max_extend', 1)) {
                 throw ValidationException::withMessages([
                     'loan' => 'Batas perpanjangan peminjaman telah tercapai.',
+                ]);
+            }
+
+            $hasWaitingRequest = Loan::query()
+                ->where('book_id', $loan->book_id)
+                ->where('status', Loan::STATUS_WAITING)
+                ->where('user_id', '!=', $loan->user_id)
+                ->exists();
+
+            if ($hasWaitingRequest) {
+                throw ValidationException::withMessages([
+                    'loan' => 'Buku sedang ditunggu anggota lain dan tidak dapat diperpanjang.',
                 ]);
             }
 
@@ -218,7 +244,8 @@ class LoanService
                 return false;
             }
 
-            $book->increment('stock_available');
+            $book->stock_available = min((int) $book->stock_total, (int) $book->stock_available + 1);
+            $book->save();
             $loan->update([
                 'status' => Loan::STATUS_CANCELLED,
                 'admin_note' => 'Dibatalkan otomatis karena melewati batas waktu pengambilan.',

@@ -9,14 +9,21 @@ type BookDetail = {
     title: string;
     author: string;
     category: string;
-    type: 'fisik' | 'ebook';
+    type: 'ebook' | 'fisik';
     coverUrl: string | null;
     description: string | null;
     publisher: string | null;
     year: number | null;
     isbn: string | null;
+    pageCount: number;
     stockAvailable: number | null;
     shelfLocation: string | null;
+    readingProgress: {
+        lastPage: number;
+        startedAt: string | null;
+        lastReadAt: string | null;
+        completedAt: string | null;
+    } | null;
     averageRating: number;
     isFavorite: boolean;
     myReview: { rating: number; comment: string | null } | null;
@@ -36,13 +43,14 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
         event.preventDefault();
         reviewForm.post(`/buku/${book.id}/ulasan`, { preserveScroll: true });
     };
+    const isPhysicalBook = book.type === 'fisik';
 
     return (
         <>
             <Head title={book.title} />
             <UserLayout>
                 <main className="mx-auto max-w-5xl">
-                    <Link className="text-sm font-semibold text-sky-800 hover:underline" href="/dashboard">
+                    <Link className="text-sm font-semibold text-sky-800 hover:underline" href="/koleksi">
                         Kembali ke koleksi
                     </Link>
                     <div className="mt-5 grid gap-5 md:grid-cols-[minmax(15rem,0.65fr)_1fr]">
@@ -66,10 +74,22 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
                                 Nilai rata-rata {book.averageRating > 0 ? `${book.averageRating} dari 5` : 'belum tersedia'}
                             </p>
                             <div className="mt-5 flex flex-wrap items-center gap-3">
-                                <StatusBadge status={book.type === 'fisik' ? 'Buku fisik' : 'Ebook'} />
-                                {book.type === 'fisik' && (
-                                    <span className="text-sm text-slate-600">Stok tersedia: {book.stockAvailable ?? 0}</span>
-                                )}
+                                        {isPhysicalBook ? (
+                                            <>
+                                                <StatusBadge status="Buku fisik" />
+                                                <StatusBadge status={`${book.stockAvailable ?? 0} tersedia`} />
+                                            </>
+                                        ) : (
+                                            <>
+                                                <StatusBadge status="Bacaan digital" />
+                                                <span className="text-sm text-slate-600">{book.pageCount} halaman</span>
+                                                {book.readingProgress?.completedAt ? (
+                                                    <StatusBadge status="Selesai dibaca" />
+                                                ) : book.readingProgress ? (
+                                                    <StatusBadge status={`Sedang dibaca · ${book.readingProgress.lastPage} hal.`} />
+                                                ) : null}
+                                            </>
+                                        )}
                             </div>
                             <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 border-y border-sky-100 py-5 text-sm">
                                 <dt className="text-slate-500">Penerbit</dt>
@@ -78,10 +98,10 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
                                 <dd className="text-right font-medium text-slate-800">{book.year || 'Tidak tersedia'}</dd>
                                 <dt className="text-slate-500">ISBN</dt>
                                 <dd className="text-right font-medium text-slate-800">{book.isbn || 'Tidak tersedia'}</dd>
-                                {book.type === 'fisik' && (
+                                {isPhysicalBook && (
                                     <>
                                         <dt className="text-slate-500">Lokasi rak</dt>
-                                        <dd className="text-right font-medium text-slate-800">{book.shelfLocation || 'Tidak tersedia'}</dd>
+                                        <dd className="text-right font-medium text-slate-800">{book.shelfLocation || 'Tanyakan ke petugas'}</dd>
                                     </>
                                 )}
                             </dl>
@@ -89,25 +109,17 @@ export default function BookShow({ book }: BookShowProps): ReactElement {
                             <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">
                                 {book.description || 'Belum ada deskripsi untuk buku ini.'}
                             </p>
-                            <div className="mt-6">
-                                {book.type === 'fisik' ? (
-                                    <button
-                                        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-sky-800 px-6 font-semibold text-white hover:bg-sky-900"
-                                        onClick={() => router.post('/peminjaman', { book_id: book.id })}
-                                        type="button"
-                                    >
-                                        Ajukan peminjaman
-                                    </button>
-                                ) : (
+                            <div className="mt-6 flex flex-wrap items-center gap-2">
+                                {!isPhysicalBook && (
                                     <Link
                                         className="inline-flex min-h-12 items-center justify-center rounded-xl bg-sky-800 px-6 font-semibold text-white hover:bg-sky-900"
                                         href={`/baca/${book.id}`}
                                     >
-                                        Baca ebook
+                                        {book.readingProgress && !book.readingProgress.completedAt ? 'Lanjutkan membaca' : 'Baca sekarang'}
                                     </Link>
                                 )}
                                 <button
-                                    className={`ml-2 inline-flex min-h-12 items-center justify-center rounded-xl border px-5 font-semibold transition-colors ${
+                                    className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-5 font-semibold transition-colors ${
                                         book.isFavorite
                                             ? 'border-accent bg-accent text-accent-foreground hover:bg-accent/90'
                                             : 'border-sky-200 text-sky-900 hover:bg-sky-50'

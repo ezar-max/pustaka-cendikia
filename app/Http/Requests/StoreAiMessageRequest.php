@@ -15,7 +15,7 @@ class StoreAiMessageRequest extends FormRequest
     {
         return [
             'message' => ['required', 'string', 'max:2000'],
-            'conversation_id' => ['nullable', 'integer'],
+            'conversation_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 }

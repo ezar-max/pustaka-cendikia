@@ -52,26 +52,21 @@ class LoanController extends Controller
     private function renderLoans(LoanFilterRequest $request, bool $history): Response
     {
         $filters = $request->validated();
-        $query = $request->user()->loans()
+        $statuses = $history
+            ? [Loan::STATUS_REJECTED, Loan::STATUS_CANCELLED, Loan::STATUS_RETURNED]
+            : [Loan::STATUS_WAITING, Loan::STATUS_APPROVED, Loan::STATUS_BORROWED];
+
+        $loans = $request->user()->loans()
             ->with('book:id,title,author,type')
-            ->when($history, fn (Builder $query) => $query->whereIn('status', [
-                Loan::STATUS_REJECTED,
-                Loan::STATUS_CANCELLED,
-                Loan::STATUS_RETURNED,
-            ]), fn (Builder $query) => $query->whereIn('status', [
-                Loan::STATUS_WAITING,
-                Loan::STATUS_APPROVED,
-                Loan::STATUS_BORROWED,
-            ]))
+            ->whereIn('status', $statuses)
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('code', 'like', "%{$search}%")
                         ->orWhereHas('book', fn (Builder $book) => $book->where('title', 'like', "%{$search}%"));
                 });
             })
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status));
-
-        $loans = $query->latest('requested_at')
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->latest('requested_at')
             ->paginate(15)
             ->withQueryString()
             ->through(fn (Loan $loan): array => $this->presentLoan($loan));
@@ -79,7 +74,7 @@ class LoanController extends Controller
         return Inertia::render('Loans/Index', [
             'loans' => $loans,
             'history' => $history,
-            'maxExtensions' => (int) (Setting::query()->where('key', 'max_extend')->value('value') ?? 1),
+            'maxExtensions' => $this->setting('max_extend', 1),
             'filters' => [
                 'q' => $filters['q'] ?? '',
                 'status' => $filters['status'] ?? '',
@@ -111,5 +106,12 @@ class LoanController extends Controller
             'finePaidAt' => $loan->fine_paid_at?->toIso8601String(),
             'adminNote' => $loan->admin_note,
         ];
+    }
+
+    private function setting(string $key, int $default): int
+    {
+        $value = Setting::query()->where('key', $key)->value('value');
+
+        return is_numeric($value) ? max(0, (int) $value) : $default;
     }
 }

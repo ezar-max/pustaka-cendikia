@@ -27,7 +27,6 @@ class StatisticsController extends Controller
                 'from' => $filters['from'],
                 'to' => $filters['to'],
                 'category' => isset($filters['category']) ? (int) $filters['category'] : null,
-                'type' => $filters['type'] ?? '',
             ],
         ]);
     }

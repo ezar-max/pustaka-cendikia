@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Book;
 use App\Models\Loan;
 use App\Models\User;
+use App\Notifications\ChatMessageNotification;
 use App\Notifications\LoanDueReminder;
 use App\Notifications\LoanStatusNotification;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -27,28 +28,12 @@ class SupplementalFeaturesTest extends TestCase
         $this->actingAs($admin)->get('/admin/pengumuman')->assertNotFound();
     }
 
-    public function test_admin_can_update_validated_library_settings(): void
+    public function test_physical_loan_settings_page_is_not_available(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($admin)->put('/admin/pengaturan', [
-            'max_loans' => 4,
-            'loan_days' => 14,
-            'max_extend' => 2,
-            'pickup_days' => 3,
-            'fine_per_day' => 2500,
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('settings', ['key' => 'loan_days', 'value' => '14']);
-        $this->assertDatabaseHas('settings', ['key' => 'fine_per_day', 'value' => '2500']);
-
-        $this->put('/admin/pengaturan', [
-            'max_loans' => 0,
-            'loan_days' => 14,
-            'max_extend' => 2,
-            'pickup_days' => 3,
-            'fine_per_day' => 2500,
-        ])->assertSessionHasErrors('max_loans');
+        $this->actingAs($admin)->get('/admin/pengaturan')->assertNotFound();
+        $this->put('/admin/pengaturan', [])->assertNotFound();
     }
 
     public function test_user_can_only_read_and_mark_their_own_notifications(): void
@@ -63,9 +48,10 @@ class SupplementalFeaturesTest extends TestCase
             'requested_at' => now(),
             'due_at' => now()->addDay(),
         ]);
+        $user->notify(new ChatMessageNotification('admin', 'Pesan untuk pengguna.', '/chat-admin'));
         $user->notify(new LoanDueReminder($loan->id, 'Buku Tes', now()->addDay()->format('d-m-Y'), today()->toDateString()));
         $otherUser->notify(new LoanDueReminder($loan->id, 'Buku Pengguna Lain', now()->addDay()->format('d-m-Y'), today()->toDateString()));
-        $notification = $user->notifications()->firstOrFail();
+        $notification = $user->notifications()->where('type', ChatMessageNotification::class)->firstOrFail();
 
         $this->actingAs($otherUser)->post("/notifikasi/{$notification->id}/baca")->assertNotFound();
         $this->assertNull($notification->fresh()->read_at);
@@ -73,11 +59,12 @@ class SupplementalFeaturesTest extends TestCase
         $this->actingAs($user)->get('/notifikasi')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('notifications.total', 1)
-                ->has('notifications.data', 1)
+                ->where('notifications.total', 2)
+                ->has('notifications.data', 2)
                 ->missing('accounts'));
         $this->post("/notifikasi/{$notification->id}/baca")->assertRedirect();
         $this->assertNotNull($notification->fresh()->read_at);
+        $this->assertSame(1, $user->notifications()->where('type', LoanDueReminder::class)->count());
     }
 
     public function test_admin_can_view_notifications_grouped_by_account_and_matching_content(): void
@@ -85,16 +72,17 @@ class SupplementalFeaturesTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'username' => 'admin']);
         $firstUser = User::factory()->create(['username' => 'anggota-a']);
         $secondUser = User::factory()->create(['username' => 'anggota-b']);
-        $message = 'Peminjaman buku berhasil diproses.';
+        $message = 'Informasi baru untuk anggota.';
 
         $this->travelTo(now()->startOfDay());
         for ($index = 0; $index < 3; $index++) {
-            $firstUser->notify(new LoanStatusNotification('Status peminjaman', $message, 10));
+            $firstUser->notify(new ChatMessageNotification('admin', $message, '/chat-admin'));
         }
+        $firstUser->notify(new LoanStatusNotification('Status peminjaman', 'Notifikasi lama.', 10));
 
         $this->travelTo(now()->addMinute());
-        $firstUser->notify(new LoanStatusNotification('Status peminjaman', 'Pesan berbeda.', 11));
-        $secondUser->notify(new LoanStatusNotification('Status peminjaman', $message, 10));
+        $firstUser->notify(new ChatMessageNotification('admin', 'Pesan berbeda.', '/chat-admin'));
+        $secondUser->notify(new ChatMessageNotification('admin', $message, '/chat-admin'));
 
         $this->actingAs($admin)->get('/notifikasi')
             ->assertOk()
@@ -102,36 +90,21 @@ class SupplementalFeaturesTest extends TestCase
                 ->where('role', 'admin')
                 ->where('accounts.total', 2)
                 ->where('accounts.data.0.username', 'anggota-a')
-                ->where('accounts.data.0.notificationCount', 4)
-                ->has('accounts.data.0.notifications', 2)
+                ->where('accounts.data.0.notificationCount', 5)
+                ->has('accounts.data.0.notifications', 3)
                 ->where('accounts.data.0.notifications.0.count', 1)
                 ->where('accounts.data.0.notifications.1.count', 3)
                 ->where('accounts.data.0.notifications.1.unreadCount', 3)
+                ->where('accounts.data.0.notifications.2.count', 1)
                 ->where('accounts.data.1.username', 'anggota-b')
                 ->where('accounts.data.1.notifications.0.count', 1)
                 ->missing('notifications'));
     }
 
-    public function test_due_reminder_command_sends_at_most_one_reminder_per_loan_per_day(): void
+    public function test_legacy_loan_reminder_command_is_not_registered(): void
     {
-        $this->travelTo(now()->startOfDay()->setHour(8));
-        $user = User::factory()->create();
-        $loan = Loan::query()->create([
-            'code' => 'PC-TESTDUE001',
-            'user_id' => $user->id,
-            'book_id' => Book::factory()->create()->id,
-            'status' => Loan::STATUS_BORROWED,
-            'requested_at' => now()->subDays(8),
-            'due_at' => today()->subDay(),
-        ]);
-
-        Artisan::call('app:send-loan-reminders');
-        Artisan::call('app:send-loan-reminders');
-
-        $this->assertSame(1, $user->notifications()
-            ->where('type', LoanDueReminder::class)
-            ->where('data->loan_id', $loan->id)
-            ->count());
+        $this->assertArrayNotHasKey('app:send-loan-reminders', Artisan::all());
+        $this->assertArrayNotHasKey('app:cancel-expired-pickups', Artisan::all());
     }
 
     public function test_password_reset_link_uses_laravel_password_broker(): void

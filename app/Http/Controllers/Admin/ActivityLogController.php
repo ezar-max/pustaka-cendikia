@@ -13,6 +13,8 @@ class ActivityLogController extends Controller
     {
         $logs = ActivityLog::query()
             ->with('user:id,username')
+            ->where('action', 'not like', 'admin.peminjaman.%')
+            ->where('action', 'not like', 'admin.pengaturan.%')
             ->latest()
             ->paginate(30)
             ->through(fn (ActivityLog $log): array => [

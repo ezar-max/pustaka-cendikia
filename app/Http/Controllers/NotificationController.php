@@ -46,8 +46,8 @@ class NotificationController extends Controller
                                 'message' => $notification->data['message'] ?? '',
                                 'url' => match ($url) {
                                     '/dashboard' => '/admin/dashboard',
-                                    '/peminjaman' => '/admin/peminjaman',
                                     '/chat-admin' => '/admin/chat',
+                                    '/peminjaman' => '/admin/dashboard',
                                     default => $url,
                                 },
                                 'count' => $group->count(),
@@ -75,7 +75,10 @@ class NotificationController extends Controller
                     'id' => $notification->id,
                     'title' => $notification->data['title'] ?? 'Notifikasi',
                     'message' => $notification->data['message'] ?? '',
-                    'url' => $notification->data['url'] ?? '/dashboard',
+                    'url' => match ($notification->data['url'] ?? '/dashboard') {
+                        '/peminjaman' => '/koleksi',
+                        default => $notification->data['url'] ?? '/dashboard',
+                    },
                     'readAt' => $notification->read_at?->toIso8601String(),
                     'createdAt' => $notification->created_at?->toIso8601String(),
                 ]),
@@ -84,14 +87,17 @@ class NotificationController extends Controller
 
     public function markRead(string $notification): RedirectResponse
     {
-        request()->user()->notifications()->findOrFail($notification)->markAsRead();
+        request()->user()->notifications()
+            ->findOrFail($notification)
+            ->markAsRead();
 
         return back();
     }
 
     public function markAllRead(): RedirectResponse
     {
-        request()->user()->unreadNotifications()->update(['read_at' => now()]);
+        request()->user()->unreadNotifications()
+            ->update(['read_at' => now()]);
 
         return back()->with('success', 'Semua notifikasi ditandai telah dibaca.');
     }

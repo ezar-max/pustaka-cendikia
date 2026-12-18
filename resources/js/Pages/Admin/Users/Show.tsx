@@ -6,72 +6,54 @@ import Pagination, { type PaginationLink } from '../../../Components/Pagination'
 import StatusBadge from '../../../Components/StatusBadge';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
-type LoanHistoryRow = {
+type ReadingHistoryRow = {
     id: number;
-    code: string;
-    book: string;
+    title: string;
+    author: string;
     status: string;
-    requestedAt: string | null;
-    dueAt: string | null;
-    returnedAt: string | null;
-    fineAmount: number;
+    lastPage: number;
+    pageCount: number | null;
+    lastReadAt: string | null;
+    completedAt: string | null;
 };
 
 type UserHistoryProps = {
-    user: { id: number; username: string; nis: string | null; email: string; role: string; isActive: boolean };
-    loans: {
-        data: LoanHistoryRow[];
+    user: { id: number; username: string; nis: string | null; className: string | null; email: string; role: 'admin' | 'guru' | 'pengguna'; isActive: boolean };
+    readingProgress: {
+        data: ReadingHistoryRow[];
         links: PaginationLink[];
     };
 };
 
 const formatDate = (date: string | null): string =>
-    date ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(date)) : '—';
+    date ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date)) : '—';
 
-export default function AdminUserShow({ user, loans }: UserHistoryProps): ReactElement {
-    const columns: DataTableColumn<LoanHistoryRow>[] = [
+export default function AdminUserShow({ user, readingProgress }: UserHistoryProps): ReactElement {
+    const columns: DataTableColumn<ReadingHistoryRow>[] = [
         {
-            key: 'code',
-            label: 'Kode',
-            render: (loan) => <span className="font-mono text-xs font-semibold text-sky-800">{loan.code}</span>,
-        },
-        {
-            key: 'book',
+            key: 'title',
             label: 'Judul buku',
-            render: (loan) => <span className="font-semibold text-slate-900">{loan.book}</span>,
+            render: (item) => (
+                <div>
+                    <p className="font-semibold text-slate-900">{item.title}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{item.author}</p>
+                </div>
+            ),
         },
         {
             key: 'status',
-            label: 'Status',
-            render: (loan) => <StatusBadge status={loan.status} />,
+            label: 'Status baca',
+            render: (item) => <StatusBadge status={item.status} />,
         },
         {
-            key: 'requestedAt',
-            label: 'Diajukan',
-            render: (loan) => <span className="text-slate-600 tabular-nums">{formatDate(loan.requestedAt)}</span>,
+            key: 'lastPage',
+            label: 'Progres',
+            render: (item) => <span className="text-slate-600 tabular-nums">{item.lastPage} / {item.pageCount ?? '—'} halaman</span>,
         },
         {
-            key: 'dueAt',
-            label: 'Jatuh tempo',
-            render: (loan) => <span className="text-slate-600 tabular-nums">{formatDate(loan.dueAt)}</span>,
-        },
-        {
-            key: 'returnedAt',
-            label: 'Dikembalikan',
-            render: (loan) => <span className="text-slate-600 tabular-nums">{formatDate(loan.returnedAt)}</span>,
-        },
-        {
-            key: 'fineAmount',
-            label: 'Denda',
-            align: 'right',
-            render: (loan) =>
-                loan.fineAmount > 0 ? (
-                    <span className="font-semibold text-rose-700 tabular-nums">
-                        Rp{loan.fineAmount.toLocaleString('id-ID')}
-                    </span>
-                ) : (
-                    <span className="text-slate-400">—</span>
-                ),
+            key: 'lastReadAt',
+            label: 'Terakhir dibaca',
+            render: (item) => <span className="text-slate-600 tabular-nums">{formatDate(item.completedAt ?? item.lastReadAt)}</span>,
         },
     ];
 
@@ -104,11 +86,11 @@ export default function AdminUserShow({ user, loans }: UserHistoryProps): ReactE
                                 <div className="flex flex-wrap items-center gap-2">
                                     <StatusBadge status={user.isActive ? 'aktif' : 'nonaktif'} />
                                     <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
-                                        {user.role === 'admin' ? 'Admin' : 'Pengguna'}
+                                        {user.role === 'admin' ? 'Admin' : user.role === 'guru' ? 'Guru' : 'Pengguna'}
                                     </span>
                                 </div>
                                 <p className="mt-2 text-sm text-slate-600">
-                                    {user.email} · {user.nis ? `NIS ${user.nis}` : 'Tanpa NIS'}
+                                    {user.email} · {user.nis ? `NIS ${user.nis}` : 'Tanpa NIS'}{user.className ? ` · Kelas ${user.className}` : ''}
                                 </p>
                             </div>
                         </div>
@@ -116,17 +98,17 @@ export default function AdminUserShow({ user, loans }: UserHistoryProps): ReactE
 
                     <section className="mt-6 space-y-3">
                         <div>
-                            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Riwayat peminjaman</h2>
-                            <p className="text-sm text-slate-500">Daftar lengkap pengajuan dan sirkulasi buku milik anggota ini.</p>
+                            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Aktivitas membaca</h2>
+                            <p className="text-sm text-slate-500">Buku yang sedang dibaca dan bacaan yang sudah diselesaikan.</p>
                         </div>
                         <DataTable
                             columns={columns}
-                            emptyMessage="Anggota ini belum pernah mengajukan peminjaman buku fisik."
-                            emptyTitle="Belum ada riwayat peminjaman"
-                            rows={loans.data}
+                            emptyMessage="Aktivitas membaca pengguna akan tercatat setelah ebook dibuka."
+                            emptyTitle="Belum ada aktivitas membaca"
+                            rows={readingProgress.data}
                         />
                         <div className="pt-2">
-                            <Pagination links={loans.links} />
+                            <Pagination links={readingProgress.links} />
                         </div>
                     </section>
                 </main>

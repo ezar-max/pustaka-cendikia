@@ -9,7 +9,7 @@ class StoreManagedUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->canManageUsers() ?? false;
     }
 
     public function rules(): array
@@ -17,8 +17,9 @@ class StoreManagedUserRequest extends FormRequest
         return [
             'username' => ['required', 'string', 'max:255', 'unique:users,username'],
             'nis' => ['nullable', 'required_if:role,pengguna', 'string', 'max:255', 'unique:users,nis'],
+            'class_name' => ['nullable', 'required_if:role,pengguna', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(['admin', 'pengguna'])],
+            'role' => ['required', Rule::in($this->user()?->isAdmin() ? ['admin', 'guru', 'pengguna'] : ['pengguna'])],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }

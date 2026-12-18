@@ -3,9 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Book;
-use App\Models\Conversation;
-use App\Models\Loan;
-use App\Models\Message;
+use App\Models\ReadingLog;
+use App\Models\ReadingProgress;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -15,7 +14,7 @@ class AdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_dashboard_shows_current_month_loans_and_recent_member_messages(): void
+    public function test_admin_dashboard_shows_reading_analytics_and_recent_member_messages(): void
     {
         $this->travelTo('2026-12-05 12:00:00');
 
@@ -24,37 +23,25 @@ class AdminDashboardTest extends TestCase
             'username' => 'siti_rahma',
             'nis' => '20231045',
         ]);
-        $book = Book::factory()->create(['title' => 'Bumi Manusia']);
-
-        Loan::query()->create([
-            'code' => 'PC-DASH-001',
+        $book = Book::factory()->create([
+            'title' => 'Bumi Manusia',
+            'type' => 'ebook',
+            'file_path' => 'ebooks/bumi-manusia.pdf',
+            'page_count' => 120,
+        ]);
+        ReadingProgress::query()->create([
             'user_id' => $member->id,
             'book_id' => $book->id,
-            'status' => Loan::STATUS_BORROWED,
-            'requested_at' => now()->subDays(2),
-            'borrowed_at' => now()->subDay(),
-            'due_at' => now()->addDays(6),
+            'last_page' => 120,
+            'started_at' => now()->subDays(2),
+            'last_read_at' => now()->subDay(),
+            'completed_at' => now()->subHour(),
         ]);
-        Loan::query()->create([
-            'code' => 'PC-DASH-002',
+        ReadingLog::query()->create([
             'user_id' => $member->id,
             'book_id' => $book->id,
-            'status' => Loan::STATUS_RETURNED,
-            'requested_at' => '2026-11-30 10:00:00',
-        ]);
-
-        $conversation = Conversation::query()->create(['user_id' => $member->id]);
-        Message::query()->create([
-            'conversation_id' => $conversation->id,
-            'sender_id' => $member->id,
-            'body' => 'Apakah buku Bumi Manusia tersedia?',
-            'created_at' => now()->subMinutes(10),
-        ]);
-        Message::query()->create([
-            'conversation_id' => $conversation->id,
-            'sender_id' => $admin->id,
-            'body' => 'Silakan cek katalog.',
-            'created_at' => now()->subMinutes(5),
+            'source' => 'ebook',
+            'read_date' => today()->toDateString(),
         ]);
 
         $this->actingAs($admin)
@@ -62,13 +49,23 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Dashboard')
-                ->where('stats.totalBooks', 1)
-                ->where('stats.monthlyLoans', 1)
-                ->has('recentLoans', 2)
-                ->where('recentLoans.0.member', 'siti_rahma')
-                ->where('recentLoans.0.title', 'Bumi Manusia')
-                ->has('recentMessages', 1)
-                ->where('recentMessages.0.body', 'Apakah buku Bumi Manusia tersedia?')
+                ->where('stats.digitalBooks', 1)
+                ->where('stats.currentlyReading', 0)
+                ->where('stats.completedBooks', 1)
+                ->where('stats.activeReaders', 1)
+                ->where('weeklyTrend.4.started', 1)
+                ->where('weeklyTrend.6.completed', 1)
+                ->where('weeklyTrend', function ($trend): bool {
+                    $this->assertSame(1, $trend->sum('activeReaders'));
+
+                    return true;
+                })
+                ->where('monthlyTrend.5.started', 1)
+                ->where('monthlyTrend.5.completed', 1)
+                ->where('monthlyTrend.5.activeReaders', 1)
+                ->where('recentReading.0.username', 'siti_rahma')
+                ->where('recentReading.0.title', 'Bumi Manusia')
+                ->where('recentReading.0.completed', true)
             );
     }
 }

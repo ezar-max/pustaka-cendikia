@@ -6,30 +6,32 @@ import AdminPageHeader from '../../../Components/AdminPageHeader';
 import DataTable, { type DataTableColumn } from '../../../Components/DataTable';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
-type SummaryRow = { period: string; ebook: number; fisik: number; total: number };
-type DetailRow = { period: string; title: string; category: string; type: string; count: number };
+type SummaryRow = { period: string; started: number; completed: number; activeReaders: number };
+type DetailRow = { title: string; readers: number; started: number; currentlyReading: number; completed: number };
 
 type StatisticsProps = {
     report: { summary: SummaryRow[]; details: DetailRow[] };
     categories: { id: number; name: string }[];
-    filters: { mode: string; from: string; to: string; category: number | null; type: string };
+    filters: { mode: string; from: string; to: string; category: number | null };
 };
 
-const typeLabel = (type: string): string => (type === 'ebook' ? 'Ebook' : 'Buku fisik');
+const numberFormatter = new Intl.NumberFormat('id-ID');
 
 export default function StatisticsIndex({ report, categories, filters }: StatisticsProps): ReactElement {
     const [currentFilters, setCurrentFilters] = useState(filters);
     const totals = report.summary.reduce(
         (result, row) => ({
-            ebook: result.ebook + row.ebook,
-            fisik: result.fisik + row.fisik,
-            total: result.total + row.total,
+            started: result.started + row.started,
+            completed: result.completed + row.completed,
+            activeReaders: result.activeReaders + row.activeReaders,
         }),
-        { ebook: 0, fisik: 0, total: 0 },
+        { started: 0, completed: 0, activeReaders: 0 },
     );
 
     const query = new URLSearchParams({
-        ...currentFilters,
+        mode: currentFilters.mode,
+        from: currentFilters.from,
+        to: currentFilters.to,
         category: currentFilters.category?.toString() ?? '',
     }).toString();
 
@@ -38,98 +40,37 @@ export default function StatisticsIndex({ report, categories, filters }: Statist
         router.get('/admin/statistik', currentFilters, { preserveState: true, preserveScroll: true, replace: true });
     };
 
-    const share = (part: number): string =>
-        totals.total > 0 ? `${Math.round((part / totals.total) * 100)}% dari total aktivitas` : 'Belum ada aktivitas pada rentang ini';
-
     const summaryColumns: DataTableColumn<SummaryRow>[] = [
-        {
-            key: 'period',
-            label: 'Periode',
-            render: (row) => <span className="font-semibold text-slate-900 tabular-nums">{row.period}</span>,
-        },
-        {
-            key: 'ebook',
-            label: 'Baca ebook',
-            align: 'right',
-            render: (row) => <span className="tabular-nums">{row.ebook}</span>,
-        },
-        {
-            key: 'fisik',
-            label: 'Pinjam fisik',
-            align: 'right',
-            render: (row) => <span className="tabular-nums">{row.fisik}</span>,
-        },
-        {
-            key: 'total',
-            label: 'Total',
-            align: 'right',
-            render: (row) => <span className="font-semibold text-slate-900 tabular-nums">{row.total}</span>,
-        },
+        { key: 'period', label: 'Periode', render: (row) => <span className="font-semibold text-slate-900 tabular-nums">{row.period}</span> },
+        { key: 'started', label: 'Mulai dibaca', align: 'right', render: (row) => <span className="tabular-nums">{row.started}</span> },
+        { key: 'completed', label: 'Selesai dibaca', align: 'right', render: (row) => <span className="tabular-nums">{row.completed}</span> },
+        { key: 'activeReaders', label: 'Pembaca aktif', align: 'right', render: (row) => <span className="font-semibold tabular-nums text-slate-900">{row.activeReaders}</span> },
     ];
 
     const detailColumns: DataTableColumn<DetailRow>[] = [
-        {
-            key: 'period',
-            label: 'Periode',
-            render: (row) => <span className="text-slate-600 tabular-nums">{row.period}</span>,
-        },
-        {
-            key: 'title',
-            label: 'Judul buku',
-            render: (row) => <span className="font-semibold text-slate-900">{row.title}</span>,
-        },
-        {
-            key: 'category',
-            label: 'Kategori',
-            render: (row) => <span className="text-slate-600">{row.category}</span>,
-        },
-        {
-            key: 'type',
-            label: 'Jenis',
-            render: (row) => (
-                <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
-                    {typeLabel(row.type)}
-                </span>
-            ),
-        },
-        {
-            key: 'count',
-            label: 'Jumlah',
-            align: 'right',
-            render: (row) => <span className="font-semibold text-slate-900 tabular-nums">{row.count}</span>,
-        },
+        { key: 'number', label: 'No.', align: 'right', render: (_row, index) => <span className="tabular-nums text-slate-500">{index + 1}</span> },
+        { key: 'title', label: 'Judul buku', render: (row) => <span className="font-semibold text-slate-900">{row.title}</span> },
+        { key: 'readers', label: 'Jumlah pembaca', align: 'right', render: (row) => <span className="tabular-nums">{row.readers}</span> },
+        { key: 'started', label: 'Mulai membaca', align: 'right', render: (row) => <span className="tabular-nums">{row.started}</span> },
+        { key: 'currentlyReading', label: 'Sedang dibaca', align: 'right', render: (row) => <span className="tabular-nums">{row.currentlyReading}</span> },
+        { key: 'completed', label: 'Selesai membaca', align: 'right', render: (row) => <span className="font-semibold tabular-nums text-slate-900">{row.completed}</span> },
     ];
 
     return (
         <>
-            <Head title="Statistik perpustakaan" />
+            <Head title="Statistik membaca" />
             <AdminLayout>
                 <main className="mx-auto max-w-7xl">
                     <AdminPageHeader
-                        actions={
-                            <a
-                                className="inline-flex min-h-11 items-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900"
-                                href={`/admin/statistik/ekspor?${query}`}
-                            >
-                                Ekspor Excel
-                            </a>
-                        }
-                        description="Rekap aktivitas baca ebook dan pinjam buku fisik per hari, minggu, atau bulan."
-                        eyebrow="Laporan koleksi"
-                        title="Statistik baca"
+                        description="Lihat judul buku, jumlah pembaca unik, dan status membaca dalam rentang tanggal yang dipilih."
+                        eyebrow="Pustaka Cendikia · SMK Negeri 1 Gunung Putri"
+                        title="Statistik membaca"
                     />
 
-                    <form
-                        className="glass-card mt-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
-                        onSubmit={submit}
-                    >
+                    <form className="glass-card mt-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={submit}>
                         <label className="grid gap-1.5 text-sm font-medium text-slate-700">
                             Periode
-                            <select
-                                className="control-surface"
-                                onChange={(event) => setCurrentFilters({ ...currentFilters, mode: event.target.value })}
-                                value={currentFilters.mode}
-                            >
+                            <select className="control-surface" onChange={(event) => setCurrentFilters({ ...currentFilters, mode: event.target.value })} value={currentFilters.mode}>
                                 <option value="harian">Harian</option>
                                 <option value="mingguan">Mingguan</option>
                                 <option value="bulanan">Bulanan</option>
@@ -137,138 +78,89 @@ export default function StatisticsIndex({ report, categories, filters }: Statist
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium text-slate-700">
                             Dari tanggal
-                            <input
-                                className="control-surface"
-                                onChange={(event) => setCurrentFilters({ ...currentFilters, from: event.target.value })}
-                                type="date"
-                                value={currentFilters.from}
-                            />
+                            <input className="control-surface" onChange={(event) => setCurrentFilters({ ...currentFilters, from: event.target.value })} type="date" value={currentFilters.from} />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium text-slate-700">
                             Sampai tanggal
-                            <input
-                                className="control-surface"
-                                onChange={(event) => setCurrentFilters({ ...currentFilters, to: event.target.value })}
-                                type="date"
-                                value={currentFilters.to}
-                            />
+                            <input className="control-surface" onChange={(event) => setCurrentFilters({ ...currentFilters, to: event.target.value })} type="date" value={currentFilters.to} />
                         </label>
                         <label className="grid gap-1.5 text-sm font-medium text-slate-700">
                             Kategori
                             <select
                                 className="control-surface"
-                                onChange={(event) =>
-                                    setCurrentFilters({ ...currentFilters, category: event.target.value ? Number(event.target.value) : null })
-                                }
+                                onChange={(event) => setCurrentFilters({ ...currentFilters, category: event.target.value ? Number(event.target.value) : null })}
                                 value={currentFilters.category ?? ''}
                             >
                                 <option value="">Semua kategori</option>
-                                {categories.map((category) => (
-                                    <option key={category.id} value={category.id}>
-                                        {category.name}
-                                    </option>
-                                ))}
+                                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                             </select>
                         </label>
-                        <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-                            Jenis buku
-                            <select
-                                className="control-surface"
-                                onChange={(event) => setCurrentFilters({ ...currentFilters, type: event.target.value })}
-                                value={currentFilters.type}
-                            >
-                                <option value="">Semua jenis</option>
-                                <option value="ebook">Ebook</option>
-                                <option value="fisik">Buku fisik</option>
-                            </select>
-                        </label>
-                        <button
-                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900"
-                            type="submit"
-                        >
-                            Terapkan
-                        </button>
+                        <div className="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-4">
+                            <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-900" type="submit">
+                                Terapkan
+                            </button>
+                            <a className="inline-flex min-h-11 items-center rounded-xl border border-sky-300 bg-white px-5 text-sm font-semibold text-sky-800 shadow-xs transition hover:bg-sky-50" href={`/admin/statistik/ekspor?${query}`}>
+                                Ekspor Excel
+                            </a>
+                        </div>
                     </form>
 
-                    <section aria-label="Ringkasan statistik" className="mt-6 grid gap-4 sm:grid-cols-3">
-                        <article className="glass-card p-5">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Baca ebook</p>
-                            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">{totals.ebook}</p>
-                            <p className="mt-1.5 text-xs text-slate-500">{share(totals.ebook)}</p>
-                        </article>
-                        <article className="glass-card p-5">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Pinjam fisik</p>
-                            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">{totals.fisik}</p>
-                            <p className="mt-1.5 text-xs text-slate-500">{share(totals.fisik)}</p>
-                        </article>
-                        <article className="glass-card p-5">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total aktivitas</p>
-                            <p className="mt-3 text-3xl font-semibold tracking-tight text-sky-800 tabular-nums">{totals.total}</p>
-                            <p className="mt-1.5 text-xs text-slate-500">
-                                {report.summary.length} periode · {report.details.length} catatan buku
-                            </p>
-                        </article>
+                    <section className="mt-6 space-y-3">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-950 sm:text-lg">Laporan buku</h2>
+                            <p className="text-sm text-slate-600">Jumlah pembaca unik dan status membaca untuk setiap judul buku.</p>
+                        </div>
+                        <DataTable columns={detailColumns} emptyMessage="Belum ada buku yang memenuhi filter ini." emptyTitle="Laporan buku kosong" rows={report.details} />
                     </section>
 
-                    <section className="glass-card mt-6 p-6">
-                        <div className="border-b border-slate-100 pb-4">
-                            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Tren aktivitas baca</h2>
-                            <p className="mt-0.5 text-sm text-slate-500">Distribusi aktivitas sesuai filter aktif</p>
+                    <section aria-label="Ringkasan aktivitas membaca" className="mt-5 grid gap-3 sm:grid-cols-3">
+                        {[
+                            { label: 'Mulai dibaca', value: totals.started, color: 'text-sky-800' },
+                            { label: 'Selesai dibaca', value: totals.completed, color: 'text-emerald-700' },
+                            { label: 'Pembaca aktif per periode', value: totals.activeReaders, color: 'text-slate-950' },
+                        ].map((item) => (
+                            <article className="glass-card p-5" key={item.label}>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{item.label}</p>
+                                <p className={`mt-3 text-3xl font-semibold tracking-tight tabular-nums ${item.color}`}>{numberFormatter.format(item.value)}</p>
+                                <p className="mt-1 text-xs text-slate-500">{report.summary.length} periode pada laporan</p>
+                            </article>
+                        ))}
+                    </section>
+
+                    <section className="glass-card mt-5 p-5 sm:p-6">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-950 sm:text-lg">Tren membaca</h2>
+                            <p className="mt-1 text-sm text-slate-600">Perbandingan buku yang mulai, selesai, dan pembaca aktif pada tiap periode.</p>
                         </div>
                         {report.summary.length > 0 ? (
-                            <div className="mt-6 h-72">
+                            <figure aria-label="Grafik statistik membaca" className="mt-5 h-72">
                                 <ResponsiveContainer height="100%" width="100%">
                                     <BarChart data={report.summary} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
-                                        <CartesianGrid stroke="var(--color-highlight)" vertical={false} />
-                                        <XAxis axisLine={false} dataKey="period" tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} />
-                                        <YAxis allowDecimals={false} axisLine={false} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} tickLine={false} width={42} />
-                                        <Tooltip
-                                            contentStyle={{
-                                                backgroundColor: 'var(--color-surface)',
-                                                border: '1px solid var(--color-border)',
-                                                borderRadius: 12,
-                                                boxShadow: '0 10px 30px rgb(15 23 42 / 8%)',
-                                                fontSize: 13,
-                                            }}
-                                            cursor={{ fill: 'var(--color-page)' }}
-                                        />
-                                        <Legend align="left" iconSize={8} iconType="circle" wrapperStyle={{ paddingTop: 14, fontSize: 12 }} />
-                                        <Bar dataKey="ebook" fill="var(--color-primary)" maxBarSize={36} name="Ebook" radius={[6, 6, 0, 0]} />
-                                        <Bar dataKey="fisik" fill="var(--color-accent)" maxBarSize={36} name="Buku fisik" radius={[6, 6, 0, 0]} />
+                                        <CartesianGrid stroke="#E8EEF3" vertical={false} />
+                                        <XAxis axisLine={false} dataKey="period" tick={{ fill: '#64748B', fontSize: 11 }} tickLine={false} />
+                                        <YAxis allowDecimals={false} axisLine={false} tick={{ fill: '#64748B', fontSize: 11 }} tickLine={false} width={42} />
+                                        <Tooltip contentStyle={{ backgroundColor: '#fff', border: '1px solid #D8E5EF', borderRadius: 12, fontSize: 12 }} />
+                                        <Legend />
+                                        <Bar dataKey="started" fill="#168AC1" maxBarSize={36} name="Mulai dibaca" radius={[5, 5, 0, 0]} />
+                                        <Bar dataKey="completed" fill="#16A36A" maxBarSize={36} name="Selesai dibaca" radius={[5, 5, 0, 0]} />
+                                        <Bar dataKey="activeReaders" fill="#F0B429" maxBarSize={36} name="Pembaca aktif" radius={[5, 5, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
-                            </div>
+                                <figcaption className="sr-only">
+                                    {report.summary.map((row) => `${row.period}: ${row.started} mulai dibaca, ${row.completed} selesai dibaca, ${row.activeReaders} pembaca aktif`).join('; ')}
+                                </figcaption>
+                            </figure>
                         ) : (
-                            <div className="mt-6 flex min-h-48 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 text-center">
-                                <p className="text-sm text-slate-500">Tidak ada aktivitas pada rentang tanggal yang dipilih.</p>
-                            </div>
+                            <p className="mt-5 rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-600">Tidak ada aktivitas pada rentang tanggal yang dipilih.</p>
                         )}
                     </section>
 
                     <section className="mt-6 space-y-3">
                         <div>
-                            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Rekap per periode</h2>
-                            <p className="text-sm text-slate-500">Ringkasan angka sesuai Sheet 1 file ekspor Excel.</p>
+                            <h2 className="text-base font-semibold text-slate-950 sm:text-lg">Rekap per periode</h2>
+                            <p className="text-sm text-slate-600">Jumlah bacaan baru, penyelesaian, dan pembaca aktif unik.</p>
                         </div>
-                        <DataTable
-                            columns={summaryColumns}
-                            emptyMessage="Tidak ada periode untuk ditampilkan pada rentang ini."
-                            emptyTitle="Rekap periode kosong"
-                            rows={report.summary}
-                        />
-                    </section>
-
-                    <section className="mt-6 space-y-3">
-                        <div>
-                            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Detail aktivitas per buku</h2>
-                            <p className="text-sm text-slate-500">Rincian per judul buku sesuai Sheet 2 file ekspor Excel.</p>
-                        </div>
-                        <DataTable
-                            columns={detailColumns}
-                            emptyMessage="Belum ada detail aktivitas membaca untuk filter ini."
-                            emptyTitle="Detail buku kosong"
-                            rows={report.details}
-                        />
+                        <DataTable columns={summaryColumns} emptyMessage="Tidak ada periode untuk ditampilkan." emptyTitle="Rekap periode kosong" rows={report.summary} />
                     </section>
                 </main>
             </AdminLayout>

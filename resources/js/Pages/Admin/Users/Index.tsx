@@ -12,18 +12,20 @@ type AdminUserRow = {
     id: number;
     username: string;
     nis: string | null;
+    className: string | null;
     email: string;
-    role: 'admin' | 'pengguna';
+    role: 'admin' | 'guru' | 'pengguna';
     isActive: boolean;
-    loansCount: number;
+    readingBooksCount: number;
 };
 
 type UsersProps = {
     users: { data: AdminUserRow[]; links: PaginationLink[] };
     filters: { q: string; role: string; status: string };
+    canAssignElevatedRoles: boolean;
 };
 
-export default function AdminUsersIndex({ users, filters }: UsersProps): ReactElement {
+export default function AdminUsersIndex({ users, filters, canAssignElevatedRoles }: UsersProps): ReactElement {
     const [search, setSearch] = useState(filters.q);
     const [userToToggle, setUserToToggle] = useState<AdminUserRow | null>(null);
     const hasActiveFilter = Boolean(filters.q || filters.role || filters.status);
@@ -70,6 +72,11 @@ export default function AdminUsersIndex({ users, filters }: UsersProps): ReactEl
             render: (user) => <span className="text-slate-600 tabular-nums">{user.nis || '—'}</span>,
         },
         {
+            key: 'className',
+            label: 'Kelas',
+            render: (user) => <span className="text-slate-600">{user.className || '—'}</span>,
+        },
+        {
             key: 'role',
             label: 'Peran',
             render: (user) => (
@@ -77,10 +84,12 @@ export default function AdminUsersIndex({ users, filters }: UsersProps): ReactEl
                     className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                         user.role === 'admin'
                             ? 'bg-sky-50 text-sky-800 ring-sky-700/20'
-                            : 'bg-slate-100 text-slate-700 ring-slate-200'
+                            : user.role === 'guru'
+                              ? 'bg-cyan-50 text-cyan-800 ring-cyan-700/20'
+                              : 'bg-slate-100 text-slate-700 ring-slate-200'
                     }`}
                 >
-                    {user.role === 'admin' ? 'Admin' : 'Pengguna'}
+                    {user.role === 'admin' ? 'Admin' : user.role === 'guru' ? 'Guru' : 'Pengguna'}
                 </span>
             ),
         },
@@ -90,9 +99,9 @@ export default function AdminUsersIndex({ users, filters }: UsersProps): ReactEl
             render: (user) => <StatusBadge status={user.isActive ? 'aktif' : 'nonaktif'} />,
         },
         {
-            key: 'loansCount',
-            label: 'Peminjaman',
-            render: (user) => <span className="text-slate-600 tabular-nums">{user.loansCount} kali</span>,
+            key: 'readingBooksCount',
+            label: 'Buku dibaca',
+            render: (user) => <span className="text-slate-600 tabular-nums">{user.readingBooksCount} judul</span>,
         },
         {
             key: 'id',
@@ -142,13 +151,17 @@ export default function AdminUsersIndex({ users, filters }: UsersProps): ReactEl
                                 Tambah akun
                             </Link>
                         }
-                        description="Kelola akun anggota dan administrator, atur ulang kata sandi, dan tinjau riwayat pinjaman."
+                        description="Kelola akun pengguna, guru, dan administrator, atur akses, serta tinjau aktivitas membaca."
                         eyebrow="Anggota perpustakaan"
                         title="Kelola pengguna"
                     />
 
                     <form
-                        className="glass-card mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_10.5rem_10.5rem_auto]"
+                        className={`glass-card mt-6 grid gap-3 ${
+                            canAssignElevatedRoles
+                                ? 'md:grid-cols-[minmax(0,1fr)_10.5rem_10.5rem_auto]'
+                                : 'md:grid-cols-[minmax(0,1fr)_10.5rem_auto]'
+                        }`}
                         onSubmit={submit}
                     >
                         <label className="sr-only" htmlFor="user-search">
@@ -161,7 +174,7 @@ export default function AdminUsersIndex({ users, filters }: UsersProps): ReactEl
                             placeholder="Cari nama pengguna, NIS, atau email..."
                             value={search}
                         />
-                        <select
+                        {canAssignElevatedRoles && <select
                             aria-label="Filter peran"
                             className="control-surface min-h-11"
                             onChange={(event) => applyFilters({ role: event.target.value })}
@@ -169,8 +182,9 @@ export default function AdminUsersIndex({ users, filters }: UsersProps): ReactEl
                         >
                             <option value="">Semua peran</option>
                             <option value="pengguna">Pengguna</option>
+                            <option value="guru">Guru</option>
                             <option value="admin">Admin</option>
-                        </select>
+                        </select>}
                         <select
                             aria-label="Filter status akun"
                             className="control-surface min-h-11"

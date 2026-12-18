@@ -14,13 +14,16 @@ class UpdateReadingProgressRequest extends FormRequest
         return $this->user()?->role === 'pengguna'
             && $book instanceof Book
             && $book->is_active
-            && $book->type === 'ebook';
+            && $book->type === 'ebook'
+            && ($book->pdf_path !== null || $book->file_path !== null);
     }
 
     public function rules(): array
     {
         $book = $this->route('book');
-        $maximumPage = $book instanceof Book ? $book->page_count : null;
+        $maximumPage = $book instanceof Book
+            ? ($book->total_pages > 0 ? $book->total_pages : $book->page_count)
+            : null;
 
         return [
             'last_page' => [
@@ -29,6 +32,7 @@ class UpdateReadingProgressRequest extends FormRequest
                 'min:1',
                 ...($maximumPage !== null ? ["max:{$maximumPage}"] : []),
             ],
+            'completed' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -39,6 +43,7 @@ class UpdateReadingProgressRequest extends FormRequest
             'last_page.integer' => 'Halaman terakhir harus berupa angka.',
             'last_page.min' => 'Halaman terakhir minimal 1.',
             'last_page.max' => 'Halaman terakhir melebihi jumlah halaman buku.',
+            'completed.boolean' => 'Status selesai membaca tidak valid.',
         ];
     }
 }

@@ -18,10 +18,12 @@ class User extends Authenticatable
     protected $fillable = [
         'username',
         'nis',
+        'class_name',
         'email',
         'password',
         'role',
         'is_active',
+        'must_change_password',
     ];
 
     protected $hidden = [
@@ -40,17 +42,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
-    }
-
-    public function loans(): HasMany
-    {
-        return $this->hasMany(Loan::class);
-    }
-
-    public function approvedLoans(): HasMany
-    {
-        return $this->hasMany(Loan::class, 'approved_by');
     }
 
     public function readingLogs(): HasMany
@@ -63,6 +56,11 @@ class User extends Authenticatable
         return $this->hasMany(ReadingProgress::class);
     }
 
+    public function readingNotes(): HasMany
+    {
+        return $this->hasMany(ReadingNote::class);
+    }
+
     public function favorites(): HasMany
     {
         return $this->hasMany(Favorite::class);
@@ -71,6 +69,11 @@ class User extends Authenticatable
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
     }
 
     public function conversation(): HasOne
@@ -86,5 +89,15 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isGuru(): bool
+    {
+        return $this->role === 'guru';
+    }
+
+    public function canManageUsers(): bool
+    {
+        return $this->isAdmin() || $this->isGuru();
     }
 }

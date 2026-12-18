@@ -21,7 +21,17 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        return redirect()->route($request->user()->isAdmin() ? 'admin.dashboard' : 'dashboard');
+        if ($request->user()->must_change_password) {
+            return redirect()->route('password.change.edit');
+        }
+
+        $user = $request->user();
+
+        if ($user->isGuru()) {
+            return redirect()->route('admin.pengguna.index');
+        }
+
+        return redirect()->route($user->isAdmin() ? 'admin.dashboard' : 'dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse

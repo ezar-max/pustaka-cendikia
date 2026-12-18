@@ -15,14 +15,15 @@ type BookFormData = {
     categoryId: number;
     title: string;
     author: string;
-    type: 'fisik' | 'ebook';
+    type: 'ebook' | 'fisik';
     publisher: string | null;
     year: number | null;
     isbn: string | null;
     description: string | null;
-    stockTotal: number | null;
-    shelfLocation: string | null;
     pageCount: number | null;
+    stockTotal: number | null;
+    stockAvailable: number | null;
+    shelfLocation: string | null;
     coverUrl: string | null;
     hasFile: boolean;
 };
@@ -35,18 +36,18 @@ type BookFormProps = {
 export default function AdminBookForm({ book, categories }: BookFormProps): ReactElement {
     const form = useForm({
         category_id: book?.categoryId ?? '',
-        type: book?.type ?? 'fisik',
+        type: book?.type ?? 'ebook',
         title: book?.title ?? '',
         author: book?.author ?? '',
         publisher: book?.publisher ?? '',
         year: book?.year ?? '',
         isbn: book?.isbn ?? '',
         description: book?.description ?? '',
-        stock_total: book?.stockTotal ?? '',
-        shelf_location: book?.shelfLocation ?? '',
         file: null as File | null,
         cover: null as File | null,
         page_count: book?.pageCount ?? '',
+        stock_total: book?.stockTotal ?? '',
+        shelf_location: book?.shelfLocation ?? '',
     });
 
     const [coverPreview, setCoverPreview] = useState<string | null>(book?.coverUrl ?? null);
@@ -87,8 +88,8 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
                         backLabel="Kembali ke daftar buku"
                         description={
                             book
-                                ? 'Perbarui metadata, jumlah eksemplar, atau berkas digital koleksi.'
-                                : 'Lengkapi informasi buku fisik atau unggah berkas PDF ebook baru.'
+                                ? 'Perbarui data koleksi dan informasi ketersediaan buku.'
+                                : 'Lengkapi metadata untuk menambahkan ebook atau buku fisik.'
                         }
                         eyebrow="Koleksi perpustakaan"
                         title={book ? 'Ubah data buku' : 'Tambah buku baru'}
@@ -133,20 +134,21 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
                                         </select>
                                         {form.errors.category_id && <p className="text-xs font-medium text-rose-700">{form.errors.category_id}</p>}
                                     </div>
-
                                     <div className="space-y-1.5">
                                         <label className="block text-sm font-medium text-slate-700" htmlFor="type">
                                             Jenis buku
                                         </label>
                                         <select
                                             className="control-surface min-h-11"
+                                            disabled={Boolean(book)}
                                             id="type"
-                                            onChange={(event) => form.setData('type', event.target.value as 'fisik' | 'ebook')}
+                                            onChange={(event) => form.setData('type', event.target.value as 'ebook' | 'fisik')}
                                             value={form.data.type}
                                         >
-                                            <option value="fisik">Buku fisik</option>
                                             <option value="ebook">Ebook</option>
+                                            <option value="fisik">Buku fisik</option>
                                         </select>
+                                        {book && <p className="text-xs text-slate-500">Jenis buku tidak dapat diubah setelah dibuat.</p>}
                                         {form.errors.type && <p className="text-xs font-medium text-rose-700">{form.errors.type}</p>}
                                     </div>
                                 </div>
@@ -184,6 +186,7 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
                                     />
                                     {form.errors.description && <p className="text-xs font-medium text-rose-700">{form.errors.description}</p>}
                                 </div>
+
                             </section>
 
                             <section className="glass-card space-y-5 p-6">
@@ -220,41 +223,13 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
                                 </div>
                             </section>
 
-                            <section className="glass-card space-y-5 p-6">
-                                <div className="border-b border-slate-100 pb-3">
-                                    <h2 className="text-base font-semibold text-slate-900">
-                                        {form.data.type === 'fisik' ? 'Stok dan lokasi rak' : 'Berkas ebook digital'}
-                                    </h2>
-                                    <p className="mt-0.5 text-xs text-slate-500">
-                                        {form.data.type === 'fisik'
-                                            ? 'Atur jumlah eksemplar total dan kode rak penyimpanan fisik.'
-                                            : 'Unggah berkas PDF yang akan disajikan melalui pembaca internal aman.'}
-                                    </p>
-                                </div>
-
-                                {form.data.type === 'fisik' ? (
-                                    <div className="grid gap-5 sm:grid-cols-2">
-                                        <FormField
-                                            error={form.errors.stock_total}
-                                            id="stock_total"
-                                            label="Jumlah stok total"
-                                            min="0"
-                                            onChange={(event) => form.setData('stock_total', event.target.value)}
-                                            required
-                                            type="number"
-                                            value={form.data.stock_total}
-                                        />
-                                        <FormField
-                                            error={form.errors.shelf_location}
-                                            id="shelf_location"
-                                            label="Lokasi rak"
-                                            onChange={(event) => form.setData('shelf_location', event.target.value)}
-                                            placeholder="Contoh: Rak A-03"
-                                            required
-                                            value={form.data.shelf_location}
-                                        />
+                            {form.data.type === 'ebook' ? (
+                                <section className="glass-card space-y-5 p-6">
+                                    <div className="border-b border-slate-100 pb-3">
+                                        <h2 className="text-base font-semibold text-slate-900">Berkas buku digital</h2>
+                                        <p className="mt-0.5 text-xs text-slate-500">Unggah berkas PDF yang akan disajikan melalui pembaca internal aman.</p>
                                     </div>
-                                ) : (
+
                                     <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
                                         <div className="space-y-1.5">
                                             <label className="block text-sm font-medium text-slate-700" htmlFor="file">
@@ -274,21 +249,52 @@ export default function AdminBookForm({ book, categories }: BookFormProps): Reac
                                                         Berkas PDF saat ini sudah tersimpan. Unggah file baru untuk mengganti.
                                                     </p>
                                                 )}
+                                                <p className="mt-2 text-xs text-slate-500">PDF maksimal 20 MB. Halaman akan dibuat otomatis setelah disimpan.</p>
                                             </div>
                                             {form.errors.file && <p className="text-xs font-medium text-rose-700">{form.errors.file}</p>}
                                         </div>
+                                        <div className="space-y-1.5">
+                                            <p className="block text-sm font-medium text-slate-700">Jumlah halaman</p>
+                                            <p className="min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+                                                {book?.pageCount ? `${book.pageCount} halaman saat ini` : 'Dihitung otomatis dari PDF'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </section>
+                            ) : (
+                                <section className="glass-card space-y-5 p-6">
+                                    <div className="border-b border-slate-100 pb-3">
+                                        <h2 className="text-base font-semibold text-slate-900">Ketersediaan buku fisik</h2>
+                                        <p className="mt-0.5 text-xs text-slate-500">Stok tersedia akan mengikuti jumlah yang sedang dipinjam.</p>
+                                    </div>
+                                    <div className="grid gap-5 sm:grid-cols-2">
                                         <FormField
-                                            error={form.errors.page_count}
-                                            id="page_count"
-                                            label="Jumlah halaman"
-                                            min="1"
-                                            onChange={(event) => form.setData('page_count', event.target.value)}
+                                            error={form.errors.stock_total}
+                                            id="stock_total"
+                                            label="Jumlah eksemplar"
+                                            min="0"
+                                            onChange={(event) => form.setData('stock_total', event.target.value)}
+                                            required
                                             type="number"
-                                            value={form.data.page_count}
+                                            value={form.data.stock_total}
+                                        />
+                                        <FormField
+                                            error={form.errors.shelf_location}
+                                            id="shelf_location"
+                                            label="Lokasi rak"
+                                            onChange={(event) => form.setData('shelf_location', event.target.value)}
+                                            placeholder="Contoh: A-01"
+                                            required
+                                            value={form.data.shelf_location}
                                         />
                                     </div>
-                                )}
-                            </section>
+                                    {book && (
+                                        <p className="text-sm text-slate-600">
+                                            Saat ini tersedia {book.stockAvailable ?? 0} dari {book.stockTotal ?? 0} eksemplar.
+                                        </p>
+                                    )}
+                                </section>
+                            )}
                         </div>
 
                         <aside className="space-y-5 lg:sticky lg:top-8">

@@ -19,7 +19,7 @@ class LoanController extends Controller
     {
         $filters = $request->validated();
         $loans = Loan::query()
-            ->with(['book:id,title,author', 'user:id,username,nis'])
+            ->with(['book:id,title,author', 'user:id,username,nis,class_name'])
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $query->where(function (Builder $query) use ($search): void {
@@ -39,6 +39,7 @@ class LoanController extends Controller
                 'user' => [
                     'username' => $loan->user->username,
                     'nis' => $loan->user->nis,
+                    'className' => $loan->user->class_name,
                 ],
                 'book' => [
                     'title' => $loan->book->title,

@@ -5,7 +5,7 @@ export type DataTableColumn<Row> = {
     label: string;
     align?: 'left' | 'right';
     className?: string;
-    render?: (row: Row) => ReactNode;
+    render?: (row: Row, index: number) => ReactNode;
 };
 
 type DataTableProps<Row extends object> = {
@@ -15,9 +15,9 @@ type DataTableProps<Row extends object> = {
     emptyMessage?: string;
 };
 
-function cellValue<Row extends object>(row: Row, column: DataTableColumn<Row>): ReactNode {
+function cellValue<Row extends object>(row: Row, column: DataTableColumn<Row>, index: number): ReactNode {
     if (column.render) {
-        return column.render(row);
+        return column.render(row, index);
     }
 
     const record = row as Record<string, unknown>;
@@ -69,7 +69,7 @@ export default function DataTable<Row extends object>({
                                             } ${column.className ?? ''}`}
                                             key={String(column.key)}
                                         >
-                                            {cellValue(row, column)}
+                                            {cellValue(row, column, rowIndex)}
                                         </td>
                                     ))}
                                 </tr>
@@ -87,7 +87,7 @@ export default function DataTable<Row extends object>({
                                 key={String(column.key)}
                             >
                                 <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-400">{column.label}</span>
-                                <div className="min-w-0 text-right text-slate-800">{cellValue(row, column)}</div>
+                                <div className="min-w-0 text-right text-slate-800">{cellValue(row, column, rowIndex)}</div>
                             </div>
                         ))}
                     </article>

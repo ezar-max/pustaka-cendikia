@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Book;
-use App\Models\Loan;
+use App\Models\ReadingLog;
+use App\Models\ReadingProgress;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -21,7 +21,7 @@ class ProfileControllerTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_profile_shows_empty_loan_stats_before_the_first_request(): void
+    public function test_profile_shows_empty_reading_stats_before_the_first_book(): void
     {
         $user = User::factory()->create();
 
@@ -29,15 +29,15 @@ class ProfileControllerTest extends TestCase
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('stats.totalLoans', 0)
-                ->where('stats.currentLoans', 0)
-                ->where('stats.returnedLoans', 0)
+                ->where('stats.totalBooks', 0)
+                ->where('stats.currentlyReading', 0)
+                ->where('stats.completedBooks', 0)
                 ->has('recentActivity', 0)
-                ->where('monthlyLoans.0.total', 0)
-                ->where('monthlyLoans.5.total', 0));
+                ->where('monthlyReading.0.total', 0)
+                ->where('monthlyReading.5.total', 0));
     }
 
-    public function test_profile_shows_only_the_users_database_backed_loan_activity(): void
+    public function test_profile_shows_only_the_users_ebook_progress_and_reading_activity(): void
     {
         $this->travelTo('2026-12-04 12:00:00');
         $user = User::factory()->create([
@@ -47,20 +47,30 @@ class ProfileControllerTest extends TestCase
         ]);
         $otherUser = User::factory()->create();
 
-        $this->createLoan($user, Book::factory()->create(['title' => 'Buku Sedang Dipinjam']), 'PC-PROFILE-001', Loan::STATUS_BORROWED, now()->subDays(3), [
-            'borrowed_at' => now()->subDays(2),
-            'updated_at' => now()->subDays(2),
+        $currentlyReading = $this->createProgress($user, 'Buku Sedang Dibaca', now()->subDays(2), now()->subDays(1));
+        $this->createProgress($user, 'Buku Menunggu', now(), now());
+        $this->createProgress($user, 'Buku Selesai', now()->subMonth(), now()->subMonth()->addDays(5), now()->subMonth()->addDays(5));
+        $this->createProgress($user, 'Buku Lama', now()->subMonths(7), now()->subMonths(7)->addDays(2), now()->subMonths(7)->addDays(2));
+        $this->createProgress($otherUser, 'Buku Pengguna Lain', now(), now());
+        $this->createProgress($user, 'Buku Fisik Lama', now(), now(), null, 'fisik');
+        ReadingLog::query()->create([
+            'user_id' => $user->id,
+            'book_id' => $currentlyReading->book_id,
+            'source' => 'ebook',
+            'read_date' => now()->subMonth()->startOfMonth()->addDays(10)->toDateString(),
         ]);
-        $this->createLoan($user, Book::factory()->create(['title' => 'Buku Menunggu']), 'PC-PROFILE-002', Loan::STATUS_WAITING, now());
-        $this->createLoan($user, Book::factory()->create(['title' => 'Buku Dikembalikan']), 'PC-PROFILE-003', Loan::STATUS_RETURNED, now()->subMonth()->setDay(10), [
-            'returned_at' => now()->subMonth()->setDay(15),
-            'updated_at' => now()->subMonth()->setDay(15),
+        ReadingLog::query()->create([
+            'user_id' => $user->id,
+            'book_id' => $currentlyReading->book_id,
+            'source' => 'ebook',
+            'read_date' => today()->subDay()->toDateString(),
         ]);
-        $this->createLoan($user, Book::factory()->create(['title' => 'Buku Lama']), 'PC-PROFILE-004', Loan::STATUS_RETURNED, now()->subMonths(7), [
-            'returned_at' => now()->subMonths(7)->addDays(2),
-            'updated_at' => now()->subMonths(7)->addDays(2),
+        ReadingLog::query()->create([
+            'user_id' => $user->id,
+            'book_id' => $currentlyReading->book_id,
+            'source' => 'ebook',
+            'read_date' => today()->toDateString(),
         ]);
-        $this->createLoan($otherUser, Book::factory()->create(['title' => 'Buku Pengguna Lain']), 'PC-PROFILE-005', Loan::STATUS_BORROWED, now());
 
         $this->actingAs($user)
             ->get(route('profile.edit'))
@@ -70,43 +80,38 @@ class ProfileControllerTest extends TestCase
                 ->where('user.username', 'Rani Contoh')
                 ->where('user.nis', '12345678')
                 ->where('user.email', 'rani@example.test')
-                ->where('stats.totalLoans', 4)
-                ->where('stats.currentLoans', 1)
-                ->where('stats.returnedLoans', 2)
+                ->where('stats.totalBooks', 4)
+                ->where('stats.currentlyReading', 2)
+                ->where('stats.completedBooks', 2)
                 ->has('recentActivity', 4)
-                ->where('recentActivity.0.action', 'Mengajukan peminjaman')
+                ->where('recentActivity.0.action', 'Sedang membaca')
                 ->where('recentActivity.0.bookTitle', 'Buku Menunggu')
-                ->where('monthlyLoans.0.total', 0)
-                ->where('monthlyLoans.4.total', 1)
-                ->where('monthlyLoans.5.total', 2));
+                ->where('monthlyReading.0.total', 0)
+                ->where('monthlyReading.4.total', 1)
+                ->where('monthlyReading.5.total', 2));
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    private function createLoan(
+    private function createProgress(
         User $user,
-        Book $book,
-        string $code,
-        string $status,
-        Carbon $requestedAt,
-        array $attributes = [],
-    ): Loan {
-        $updatedAt = $attributes['updated_at'] ?? null;
-        unset($attributes['updated_at']);
-
-        $loan = $user->loans()->create([
-            'code' => $code,
-            'book_id' => $book->id,
-            'status' => $status,
-            'requested_at' => $requestedAt,
-            ...$attributes,
+        string $title,
+        Carbon $startedAt,
+        Carbon $lastReadAt,
+        ?Carbon $completedAt = null,
+        string $type = 'ebook',
+    ): ReadingProgress {
+        $book = Book::factory()->create([
+            'title' => $title,
+            'type' => $type,
+            'file_path' => $type === 'ebook' ? 'ebooks/'.str()->slug($title).'.pdf' : null,
         ]);
 
-        if ($updatedAt !== null) {
-            DB::table('loans')->where('id', $loan->id)->update(['updated_at' => $updatedAt]);
-        }
-
-        return $loan;
+        return ReadingProgress::query()->create([
+            'user_id' => $user->id,
+            'book_id' => $book->id,
+            'last_page' => 1,
+            'started_at' => $startedAt,
+            'last_read_at' => $lastReadAt,
+            'completed_at' => $completedAt,
+        ]);
     }
 }

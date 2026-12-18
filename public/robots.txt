@@ -1,2 +1,13 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard
+Disallow: /koleksi
+Disallow: /buku/
+Disallow: /peminjaman
+Disallow: /chat-admin
+Disallow: /chat-ai
+Disallow: /favorit
+Disallow: /baca/
+Disallow: /notifikasi
+Disallow: /profil

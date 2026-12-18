@@ -28,7 +28,6 @@ class StatisticsFilterRequest extends FormRequest
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'category' => ['nullable', 'integer', 'exists:categories,id'],
-            'type' => ['nullable', Rule::in(['fisik', 'ebook'])],
         ];
     }
 }

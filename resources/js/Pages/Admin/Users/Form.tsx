@@ -8,24 +8,33 @@ type ManagedUser = {
     id: number;
     username: string;
     nis: string | null;
+    className: string | null;
     email: string;
-    role: 'admin' | 'pengguna';
+    role: 'admin' | 'guru' | 'pengguna';
     isActive: boolean;
 } | null;
 
 type UserFields = {
     username: string;
     nis: string;
+    class_name: string;
     email: string;
-    role: 'admin' | 'pengguna';
+    role: 'admin' | 'guru' | 'pengguna';
     password: string;
     password_confirmation: string;
 };
 
-export default function AdminUserForm({ user }: { user: ManagedUser }): ReactElement {
+export default function AdminUserForm({
+    user,
+    canAssignElevatedRoles,
+}: {
+    user: ManagedUser;
+    canAssignElevatedRoles: boolean;
+}): ReactElement {
     const form = useForm<UserFields>({
         username: user?.username ?? '',
         nis: user?.nis ?? '',
+        class_name: user?.className ?? '',
         email: user?.email ?? '',
         role: user?.role ?? 'pengguna',
         password: '',
@@ -52,7 +61,7 @@ export default function AdminUserForm({ user }: { user: ManagedUser }): ReactEle
                         description={
                             user
                                 ? 'Perbarui detail identitas, peran, atau atur ulang kata sandi akun.'
-                                : 'Buat akun baru untuk anggota perpustakaan atau administrator tambahan.'
+                                : 'Buat akun baru untuk anggota perpustakaan, guru, atau administrator.'
                         }
                         eyebrow="Anggota perpustakaan"
                         title={user ? 'Ubah akun pengguna' : 'Tambah akun baru'}
@@ -86,7 +95,12 @@ export default function AdminUserForm({ user }: { user: ManagedUser }): ReactEle
                                         value={form.data.role}
                                     >
                                         <option value="pengguna">Pengguna</option>
-                                        <option value="admin">Admin</option>
+                                        {canAssignElevatedRoles && (
+                                            <>
+                                                <option value="guru">Guru</option>
+                                                <option value="admin">Admin</option>
+                                            </>
+                                        )}
                                     </select>
                                     {form.errors.role && <p className="text-xs font-medium text-rose-700">{form.errors.role}</p>}
                                 </div>
@@ -106,12 +120,22 @@ export default function AdminUserForm({ user }: { user: ManagedUser }): ReactEle
                                 <FormField
                                     autoComplete="off"
                                     error={form.errors.nis}
-                                    hint={form.data.role === 'admin' ? 'Tidak diperlukan untuk peran admin.' : 'Nomor Induk Siswa anggota.'}
+                                    hint={form.data.role === 'pengguna' ? 'Nomor Induk Siswa anggota.' : 'Tidak diperlukan untuk akun guru atau admin.'}
                                     id="nis"
                                     label="NIS"
                                     onChange={(event) => form.setData('nis', event.target.value)}
                                     required={form.data.role === 'pengguna'}
                                     value={form.data.nis}
+                                />
+                                <FormField
+                                    autoComplete="off"
+                                    error={form.errors.class_name}
+                                    hint={form.data.role === 'pengguna' ? 'Contoh: X IPA 1' : 'Tidak diperlukan untuk akun guru atau admin.'}
+                                    id="class_name"
+                                    label="Kelas"
+                                    onChange={(event) => form.setData('class_name', event.target.value)}
+                                    required={form.data.role === 'pengguna'}
+                                    value={form.data.class_name}
                                 />
                             </div>
                         </section>

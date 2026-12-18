@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import '../echo';
 import type { FormEvent, ReactElement } from 'react';
 import { useEffect, useRef, useState } from 'react';
 

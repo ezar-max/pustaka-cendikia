@@ -35,17 +35,9 @@ const actionLabels: Record<string, string> = {
     'admin.pengguna.edit': 'Membuka formulir ubah akun',
     'admin.pengguna.update': 'Memperbarui data akun pengguna',
     'admin.pengguna.status': 'Mengubah status aktif pengguna',
-    'admin.peminjaman.index': 'Melihat daftar peminjaman',
-    'admin.peminjaman.approve': 'Menyetujui pengajuan peminjaman',
-    'admin.peminjaman.reject': 'Menolak pengajuan peminjaman',
-    'admin.peminjaman.picked-up': 'Mencatat pengambilan buku',
-    'admin.peminjaman.return': 'Mencatat pengembalian buku',
-    'admin.peminjaman.fine-paid': 'Mencatat pelunasan denda',
     'admin.chat.index': 'Membuka daftar percakapan chat',
     'admin.chat.show': 'Membuka percakapan anggota',
     'admin.chat.store': 'Mengirim balasan chat anggota',
-    'admin.pengaturan.index': 'Membuka pengaturan peminjaman',
-    'admin.pengaturan.update': 'Memperbarui pengaturan peminjaman',
     'admin.aktivitas.index': 'Melihat log aktivitas',
 };
 

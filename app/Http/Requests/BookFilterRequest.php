@@ -16,8 +16,10 @@ class BookFilterRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:100'],
+            'author' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'integer', 'exists:categories,id'],
-            'type' => ['nullable', Rule::in(['fisik', 'ebook'])],
+            'type' => ['nullable', Rule::in(['ebook', 'fisik'])],
+            'sort' => ['nullable', Rule::in(['newest', 'title', 'popular'])],
         ];
     }
 }

@@ -8,13 +8,13 @@ class RejectLoanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->canManageUsers() ?? false;
     }
 
     public function rules(): array
     {
         return [
-            'admin_note' => ['nullable', 'string', 'max:1000'],
+            'admin_note' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

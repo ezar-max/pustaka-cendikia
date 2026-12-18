@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
-use App\Models\Loan;
 use App\Models\Message;
 use App\Models\ReadingLog;
+use App\Models\ReadingProgress;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -18,102 +18,138 @@ class DashboardController extends Controller
     public function __invoke(): Response
     {
         $today = today();
-        $trendStart = $today->copy()->subDays(6);
-        $monthStart = $today->copy()->startOfMonth();
-        $monthEnd = $today->copy()->endOfMonth();
-        $dailyLogs = ReadingLog::query()
-            ->whereDate('read_date', '>=', $trendStart->toDateString())
-            ->whereDate('read_date', '<=', $today->toDateString())
-            ->get(['source', 'read_date'])
-            ->groupBy(fn (ReadingLog $log): string => Carbon::parse($log->read_date)->toDateString());
-
-        $trend = [];
-        for ($date = $trendStart->copy(); $date->lte($today); $date->addDay()) {
-            $logs = $dailyLogs->get($date->toDateString(), collect());
-            $ebook = $logs->where('source', 'ebook')->count();
-            $fisik = $logs->where('source', 'fisik')->count();
-            $trend[] = [
-                'date' => $date->format('D d M'),
-                'ebook' => $ebook,
-                'fisik' => $fisik,
-                'total' => $ebook + $fisik,
-            ];
-        }
+        $monthStart = $today->copy()->subMonths(5)->startOfMonth();
+        $last30Days = $today->copy()->subDays(29)->startOfDay();
+        $monthlyTrend = $this->readingTrend($monthStart, $today->copy()->endOfDay(), 'month');
+        $weeklyTrend = $this->readingTrend($today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay(), 'day');
 
         $popularBooks = Book::query()
+            ->readable()
             ->with('category:id,name')
-            ->withCount('readingLogs')
-            ->where('is_active', true)
-            ->orderByDesc('reading_logs_count')
-            ->limit(10)
+            ->withCount('readingProgress')
+            ->orderByDesc('reading_progress_count')
+            ->limit(8)
             ->get()
             ->map(fn (Book $book): array => [
+                'id' => $book->id,
                 'title' => $book->title,
+                'author' => $book->author,
                 'category' => $book->category->name,
-                'type' => $book->type,
-                'reads' => $book->reading_logs_count,
+                'readers' => $book->reading_progress_count,
             ]);
 
-        $recentLoans = Loan::query()
-            ->with(['user:id,username,nis', 'book:id,title'])
-            ->orderByDesc('requested_at')
-            ->orderByDesc('id')
-            ->limit(5)
-            ->get(['id', 'user_id', 'book_id', 'status', 'requested_at', 'borrowed_at', 'due_at'])
-            ->map(fn (Loan $loan): array => [
-                'id' => $loan->id,
-                'member' => $loan->user->username,
-                'nis' => $loan->user->nis,
-                'title' => $loan->book->title,
-                'loanedAt' => ($loan->borrowed_at ?? $loan->requested_at)->toDateString(),
-                'dueAt' => $loan->due_at?->toDateString(),
-                'status' => $loan->status,
-                'isOverdue' => $loan->status === Loan::STATUS_BORROWED && $loan->due_at?->isPast() === true,
+        $recentReading = ReadingProgress::query()
+            ->with(['user:id,username,nis', 'book:id,title,page_count'])
+            ->whereHas('book', fn (Builder $query): Builder => $query->readable())
+            ->latest('last_read_at')
+            ->limit(8)
+            ->get()
+            ->map(fn (ReadingProgress $progress): array => [
+                'id' => $progress->id,
+                'username' => $progress->user->username,
+                'nis' => $progress->user->nis,
+                'title' => $progress->book->title,
+                'lastPage' => $progress->last_page,
+                'pageCount' => $progress->book->page_count,
+                'completed' => $progress->completed_at !== null,
+                'lastReadAt' => $progress->last_read_at?->toIso8601String(),
             ]);
-
-        $recentMessages = Message::query()
-            ->with('sender:id,username')
-            ->whereHas('sender', fn (Builder $query) => $query->where('role', 'pengguna'))
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(3)
-            ->get(['id', 'sender_id', 'body', 'created_at'])
-            ->map(fn (Message $message): array => [
-                'id' => $message->id,
-                'sender' => $message->sender->username,
-                'body' => $message->body,
-                'createdAt' => $message->created_at?->toIso8601String(),
-            ]);
-
-        $physicalTitles = Book::query()->where('is_active', true)->where('type', 'fisik')->count();
-        $ebookTitles = Book::query()->where('is_active', true)->where('type', 'ebook')->count();
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
-                'physicalTitles' => $physicalTitles,
-                'ebookTitles' => $ebookTitles,
-                'totalBooks' => $physicalTitles + $ebookTitles,
+                'digitalBooks' => Book::query()->readable()->count(),
                 'members' => User::query()->where('role', 'pengguna')->where('is_active', true)->count(),
-                'borrowed' => Loan::query()->where('status', Loan::STATUS_BORROWED)->count(),
-                'overdue' => Loan::query()->where('status', Loan::STATUS_BORROWED)->where('due_at', '<', now())->count(),
-                'waiting' => Loan::query()->where('status', Loan::STATUS_WAITING)->count(),
-                'monthlyLoans' => Loan::query()->whereBetween('requested_at', [$monthStart, $monthEnd])->count(),
+                'currentlyReading' => ReadingProgress::query()
+                    ->whereNull('completed_at')
+                    ->whereHas('book', fn (Builder $query): Builder => $query->readable())
+                    ->count(),
+                'completedBooks' => ReadingProgress::query()
+                    ->whereNotNull('completed_at')
+                    ->whereHas('book', fn (Builder $query): Builder => $query->readable())
+                    ->count(),
+                'activeReaders' => ReadingLog::query()
+                    ->where('source', 'ebook')
+                    ->whereDate('read_date', '>=', $last30Days->toDateString())
+                    ->distinct('user_id')
+                    ->count('user_id'),
                 'unreadMessages' => Message::query()
                     ->whereNull('read_at')
-                    ->whereHas('sender', fn (Builder $query) => $query->where('role', 'pengguna'))
+                    ->whereHas('sender', fn (Builder $query): Builder => $query->where('role', 'pengguna'))
                     ->count(),
             ],
-            'trend' => $trend,
+            'weeklyTrend' => $weeklyTrend,
+            'monthlyTrend' => $monthlyTrend,
             'popularBooks' => $popularBooks,
-            'recentLoans' => $recentLoans,
-            'recentMessages' => $recentMessages,
-            'lowStock' => Book::query()
-                ->where('is_active', true)
-                ->where('type', 'fisik')
-                ->where('stock_available', '<=', 2)
-                ->orderBy('stock_available')
-                ->limit(8)
-                ->get(['id', 'title', 'stock_available']),
+            'recentReading' => $recentReading,
         ]);
+    }
+
+    /**
+     * @return list<array{period: string, started: int, completed: int, activeReaders: int}>
+     */
+    private function readingTrend(Carbon $from, Carbon $to, string $unit): array
+    {
+        $periods = [];
+        $cursor = $unit === 'month' ? $from->copy()->startOfMonth() : $from->copy()->startOfDay();
+        $last = $unit === 'month' ? $to->copy()->startOfMonth() : $to->copy()->startOfDay();
+
+        while ($cursor->lte($last)) {
+            $key = $unit === 'month' ? $cursor->format('Y-m') : $cursor->toDateString();
+            $periods[$key] = [
+                'period' => $unit === 'month' ? $cursor->locale('id')->translatedFormat('M y') : $cursor->locale('id')->translatedFormat('D d M'),
+                'started' => 0,
+                'completed' => 0,
+                'activeReaders' => 0,
+            ];
+            $unit === 'month' ? $cursor->addMonth() : $cursor->addDay();
+        }
+
+        $started = ReadingProgress::query()
+            ->whereHas('book', fn (Builder $query): Builder => $query->readable())
+            ->whereBetween('started_at', [$from, $to])
+            ->get(['started_at']);
+
+        foreach ($started as $progress) {
+            $key = $this->trendKey($progress->started_at, $unit);
+            if (isset($periods[$key])) {
+                $periods[$key]['started']++;
+            }
+        }
+
+        $completed = ReadingProgress::query()
+            ->whereHas('book', fn (Builder $query): Builder => $query->readable())
+            ->whereBetween('completed_at', [$from, $to])
+            ->get(['completed_at']);
+
+        foreach ($completed as $progress) {
+            $key = $this->trendKey($progress->completed_at, $unit);
+            if (isset($periods[$key])) {
+                $periods[$key]['completed']++;
+            }
+        }
+
+        $activeReaders = [];
+        ReadingLog::query()
+            ->where('source', 'ebook')
+            ->whereDate('read_date', '>=', $from->toDateString())
+            ->whereDate('read_date', '<=', $to->toDateString())
+            ->get(['user_id', 'read_date'])
+            ->each(function (ReadingLog $log) use (&$activeReaders, $unit): void {
+                $key = $this->trendKey(Carbon::parse($log->read_date), $unit);
+                $activeReaders[$key][$log->user_id] = true;
+            });
+
+        foreach ($activeReaders as $key => $users) {
+            if (isset($periods[$key])) {
+                $periods[$key]['activeReaders'] = count($users);
+            }
+        }
+
+        return array_values($periods);
+    }
+
+    private function trendKey(Carbon $date, string $unit): string
+    {
+        return $unit === 'month' ? $date->format('Y-m') : $date->toDateString();
     }
 }

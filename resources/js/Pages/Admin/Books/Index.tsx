@@ -13,10 +13,9 @@ type AdminBookRow = {
     title: string;
     author: string;
     category: string;
-    type: 'fisik' | 'ebook';
-    coverUrl?: string | null;
-    stockTotal: number | null;
+    type: 'ebook' | 'fisik';
     stockAvailable: number | null;
+    coverUrl?: string | null;
     isActive: boolean;
 };
 
@@ -29,6 +28,7 @@ type AdminBooksProps = {
 export default function AdminBooksIndex({ books, categories, filters }: AdminBooksProps): ReactElement {
     const [search, setSearch] = useState(filters.q);
     const [bookToDeactivate, setBookToDeactivate] = useState<AdminBookRow | null>(null);
+    const [bookToDelete, setBookToDelete] = useState<AdminBookRow | null>(null);
     const hasActiveFilter = Boolean(filters.q || filters.category || filters.type);
 
     const searchBooks = (event: FormEvent<HTMLFormElement>): void => {
@@ -48,6 +48,17 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
         router.post(`/admin/buku/${bookToDeactivate.id}/nonaktifkan`, {}, {
             preserveScroll: true,
             onFinish: () => setBookToDeactivate(null),
+        });
+    };
+
+    const confirmDelete = (): void => {
+        if (!bookToDelete) {
+            return;
+        }
+
+        router.delete(`/admin/buku/${bookToDelete.id}`, {
+            preserveScroll: true,
+            onFinish: () => setBookToDelete(null),
         });
     };
 
@@ -83,29 +94,12 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
         {
             key: 'type',
             label: 'Jenis',
-            render: (book) => (
-                <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
-                    {book.type === 'fisik' ? 'Buku fisik' : 'Ebook'}
-                </span>
-            ),
+            render: (book) => <span className="text-slate-600">{book.type === 'fisik' ? 'Buku fisik' : 'Ebook'}</span>,
         },
         {
             key: 'stockAvailable',
             label: 'Stok',
-            render: (book) => {
-                if (book.type !== 'fisik') {
-                    return <span className="text-xs font-medium text-slate-500">Digital</span>;
-                }
-
-                const available = book.stockAvailable ?? 0;
-                const total = book.stockTotal ?? 0;
-
-                return (
-                    <span className={`font-medium tabular-nums ${available <= 2 ? 'text-amber-700' : 'text-slate-700'}`}>
-                        {available} / {total}
-                    </span>
-                );
-            },
+            render: (book) => <span className="text-slate-600">{book.type === 'fisik' ? `${book.stockAvailable ?? 0} tersedia` : '—'}</span>,
         },
         {
             key: 'isActive',
@@ -133,6 +127,13 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                             Nonaktifkan
                         </button>
                     )}
+                    <button
+                        className="inline-flex min-h-9 items-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
+                        onClick={() => setBookToDelete(book)}
+                        type="button"
+                    >
+                        Hapus
+                    </button>
                 </div>
             ),
         },
@@ -152,13 +153,13 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                                 Tambah buku
                             </Link>
                         }
-                        description="Tambah judul baru, perbarui stok, kelola sampul, dan atur berkas PDF ebook."
+                        description="Kelola ebook dan buku fisik, metadata, berkas digital, serta stok."
                         eyebrow="Koleksi perpustakaan"
                         title="Kelola buku"
                     />
 
                     <form
-                        className="glass-card mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_12rem_auto]"
+                        className="glass-card mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_10rem_auto]"
                         onSubmit={searchBooks}
                     >
                         <label className="sr-only" htmlFor="admin-book-search">
@@ -171,18 +172,6 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                             placeholder="Cari judul buku atau nama penulis..."
                             value={search}
                         />
-                        <select
-                            aria-label="Filter jenis buku"
-                            className="control-surface min-h-11"
-                            onChange={(event) =>
-                                router.get('/admin/buku', { ...filters, type: event.target.value }, { preserveState: true, replace: true })
-                            }
-                            value={filters.type}
-                        >
-                            <option value="">Semua jenis</option>
-                            <option value="fisik">Buku fisik</option>
-                            <option value="ebook">Ebook</option>
-                        </select>
                         <select
                             aria-label="Filter kategori"
                             className="control-surface min-h-11"
@@ -197,6 +186,16 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                                     {category.name}
                                 </option>
                             ))}
+                        </select>
+                        <select
+                            aria-label="Filter jenis buku"
+                            className="control-surface min-h-11"
+                            onChange={(event) => router.get('/admin/buku', { ...filters, type: event.target.value }, { preserveState: true, replace: true })}
+                            value={filters.type}
+                        >
+                            <option value="">Semua jenis</option>
+                            <option value="ebook">Ebook</option>
+                            <option value="fisik">Buku fisik</option>
                         </select>
                         <div className="flex items-center gap-2">
                             <button
@@ -231,7 +230,7 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
             </AdminLayout>
 
             <Modal
-                description="Buku yang dinonaktifkan tidak akan muncul di katalog anggota, namun riwayat peminjamannya tetap tersimpan."
+                description="Buku yang dinonaktifkan tidak akan muncul di katalog anggota. Progres baca lama tetap tersimpan."
                 onClose={() => setBookToDeactivate(null)}
                 open={Boolean(bookToDeactivate)}
                 title="Nonaktifkan buku?"
@@ -253,6 +252,32 @@ export default function AdminBooksIndex({ books, categories, filters }: AdminBoo
                         type="button"
                     >
                         Ya, nonaktifkan
+                    </button>
+                </div>
+            </Modal>
+            <Modal
+                description="Buku akan diarsipkan dari koleksi dan tidak tampil lagi di katalog. Riwayat yang tersimpan tetap dipertahankan."
+                onClose={() => setBookToDelete(null)}
+                open={Boolean(bookToDelete)}
+                title="Hapus ebook?"
+            >
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                    Judul: <strong className="font-semibold text-slate-900">{bookToDelete?.title}</strong>
+                </p>
+                <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+                    <button
+                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                        onClick={() => setBookToDelete(null)}
+                        type="button"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        className="inline-flex min-h-11 items-center rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
+                        onClick={confirmDelete}
+                        type="button"
+                    >
+                        Ya, hapus buku
                     </button>
                 </div>
             </Modal>

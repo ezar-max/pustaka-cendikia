@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import type { ReactElement } from 'react';
+import type { FormEvent, ReactElement } from 'react';
+import { useState } from 'react';
 import BookCard, { type BookSummary } from '../../Components/BookCard';
 import CategoryTabs, { type CategoryTab } from '../../Components/CategoryTabs';
 import Pagination, { type PaginationLink } from '../../Components/Pagination';
@@ -15,12 +16,17 @@ type BookCatalogProps = {
     categories: CategoryTab[];
     filters: {
         q: string;
+        author: string;
         category: number | null;
+        sort: string;
         type: string;
     };
 };
 
 export default function BookCatalogIndex({ books, categories, filters }: BookCatalogProps): ReactElement {
+    const [search, setSearch] = useState(filters.q);
+    const [author, setAuthor] = useState(filters.author);
+
     const applyFilters = (changes: Partial<BookCatalogProps['filters']>): void => {
         router.get(
             '/koleksi',
@@ -29,34 +35,66 @@ export default function BookCatalogIndex({ books, categories, filters }: BookCat
         );
     };
 
+    const submitSearch = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+        applyFilters({ q: search, author });
+    };
+
     return (
         <>
             <Head title="Koleksi Buku" />
             <UserLayout>
                 <main className="mx-auto max-w-7xl">
                     <header>
-                        <p className="text-sm font-semibold text-sky-800">Jelajahi koleksi</p>
+                        <p className="text-sm font-semibold text-sky-800">Pustaka Cendikia · Perpustakaan Digital</p>
                         <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Semua Koleksi Buku</h1>
-                        <p className="mt-2 text-sm text-slate-600">Temukan buku fisik dan ebook yang tersedia di perpustakaan.</p>
+                        <p className="mt-2 text-sm text-slate-600">Temukan ebook untuk dibaca dan buku fisik untuk dipinjam.</p>
                     </header>
                     <GlassCard className="mt-6">
-                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                            <p className="text-sm font-semibold text-slate-700">Filter koleksi buku</p>
-                            <label className="sr-only" htmlFor="book-type">
-                                Jenis buku
-                            </label>
+                        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(12rem,1fr)_12rem_12rem_auto]" onSubmit={submitSearch}>
+                            <label className="sr-only" htmlFor="book-search">Cari judul atau penulis</label>
+                            <input
+                                className="control-surface min-h-11"
+                                id="book-search"
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Cari judul atau kata kunci..."
+                                value={search}
+                            />
+                            <label className="sr-only" htmlFor="book-author">Filter penulis</label>
+                            <input
+                                className="control-surface min-h-11"
+                                id="book-author"
+                                onChange={(event) => setAuthor(event.target.value)}
+                                placeholder="Nama penulis"
+                                value={author}
+                            />
+                            <label className="sr-only" htmlFor="book-sort">Urutkan koleksi</label>
                             <select
-                                className="min-h-11 rounded-xl border border-sky-200 bg-white/80 px-4 text-slate-700 md:min-w-48"
+                                className="control-surface min-h-11"
+                                id="book-sort"
+                                onChange={(event) => applyFilters({ sort: event.target.value })}
+                                value={filters.sort}
+                            >
+                                <option value="newest">Terbaru</option>
+                                <option value="popular">Paling dibaca</option>
+                                <option value="title">Judul A-Z</option>
+                            </select>
+                            <label className="sr-only" htmlFor="book-type">Jenis buku</label>
+                            <select
+                                className="control-surface min-h-11"
                                 id="book-type"
                                 onChange={(event) => applyFilters({ type: event.target.value })}
                                 value={filters.type}
                             >
                                 <option value="">Semua jenis</option>
-                                <option value="fisik">Buku fisik</option>
                                 <option value="ebook">Ebook</option>
+                                <option value="fisik">Buku fisik</option>
                             </select>
-                        </div>
-                        <div className="mt-5">
+                            <button className="min-h-11 rounded-xl bg-sky-800 px-5 text-sm font-semibold text-white transition hover:bg-sky-900" type="submit">
+                                Cari buku
+                            </button>
+                        </form>
+                        <div className="mt-4">
                             <CategoryTabs
                                 categories={[{ id: null, name: 'Semua kategori' }, ...categories]}
                                 onSelect={(category) => applyFilters({ category })}
@@ -74,7 +112,7 @@ export default function BookCatalogIndex({ books, categories, filters }: BookCat
                             <>
                                 <div className="grid grid-cols-2 items-stretch gap-4 md:grid-cols-4 xl:grid-cols-5">
                                     {books.data.map((book) => (
-                                        <BookCard book={book} key={book.id} />
+                                        <BookCard book={book} key={book.id} readHref={book.type === 'ebook' ? `/baca/${book.id}` : null} />
                                     ))}
                                 </div>
                                 <div className="mt-7">

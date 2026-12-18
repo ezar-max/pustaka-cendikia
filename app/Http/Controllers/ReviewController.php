@@ -10,7 +10,12 @@ class ReviewController extends Controller
 {
     public function store(StoreReviewRequest $request, Book $book): RedirectResponse
     {
-        abort_unless($book->is_active, 404);
+        abort_unless(
+            $book->is_active
+                && $book->type === 'ebook'
+                && ($book->pdf_path ?? $book->file_path) !== null,
+            404,
+        );
 
         $request->user()->reviews()->updateOrCreate(
             ['book_id' => $book->id],

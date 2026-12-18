@@ -17,7 +17,7 @@ class UserExtrasTest extends TestCase
     public function test_user_can_add_and_remove_own_favorite_books(): void
     {
         $user = User::factory()->create();
-        $book = Book::factory()->create();
+        $book = $this->createEbook();
         $favorite = Favorite::create(['user_id' => $user->id, 'book_id' => $book->id]);
 
         $this->actingAs($user)
@@ -33,7 +33,7 @@ class UserExtrasTest extends TestCase
     {
         $owner = User::factory()->create();
         $otherUser = User::factory()->create();
-        $book = Book::factory()->create();
+        $book = $this->createEbook();
         $favorite = Favorite::create(['user_id' => $owner->id, 'book_id' => $book->id]);
 
         $this->actingAs($otherUser)->delete("/favorit/{$book->id}")->assertRedirect();
@@ -43,7 +43,7 @@ class UserExtrasTest extends TestCase
     public function test_user_review_is_validated_and_upserted_per_book(): void
     {
         $user = User::factory()->create();
-        $book = Book::factory()->create();
+        $book = $this->createEbook();
 
         $this->actingAs($user)
             ->post("/buku/{$book->id}/ulasan", ['rating' => 6, 'comment' => 'Terlalu tinggi'])
@@ -66,7 +66,7 @@ class UserExtrasTest extends TestCase
     public function test_book_detail_exposes_only_the_current_users_favorite_and_review_state(): void
     {
         $user = User::factory()->create();
-        $book = Book::factory()->create();
+        $book = $this->createEbook();
         Favorite::create(['user_id' => $user->id, 'book_id' => $book->id]);
         Review::create(['user_id' => $user->id, 'book_id' => $book->id, 'rating' => 4, 'comment' => 'Bagus']);
 
@@ -77,5 +77,37 @@ class UserExtrasTest extends TestCase
                 ->where('book.isFavorite', true)
                 ->where('book.myReview.rating', 4)
                 ->where('book.averageRating', 4));
+    }
+
+    public function test_users_cannot_favorite_or_review_legacy_physical_books(): void
+    {
+        $user = User::factory()->create();
+        $book = Book::factory()->create(['type' => 'fisik']);
+
+        $this->actingAs($user)
+            ->post("/favorit/{$book->id}")
+            ->assertNotFound();
+        $this->post("/buku/{$book->id}/ulasan", ['rating' => 5])
+            ->assertNotFound();
+
+        $this->assertDatabaseMissing('favorites', [
+            'user_id' => $user->id,
+            'book_id' => $book->id,
+        ]);
+        $this->assertDatabaseMissing('reviews', [
+            'user_id' => $user->id,
+            'book_id' => $book->id,
+        ]);
+    }
+
+    private function createEbook(): Book
+    {
+        return Book::factory()->create([
+            'type' => 'ebook',
+            'file_path' => 'ebooks/sample.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+        ]);
     }
 }

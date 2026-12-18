@@ -39,12 +39,12 @@ type ProfileProps = {
     user: ProfileUser;
     role: ProfileUser['role'];
     stats: {
-        totalLoans: number;
-        currentLoans: number;
-        returnedLoans: number;
+        totalBooks: number;
+        currentlyReading: number;
+        completedBooks: number;
     };
     recentActivity: RecentActivity[];
-    monthlyLoans: { month: string; total: number }[];
+    monthlyReading: { month: string; total: number }[];
 };
 
 function ProfileIcon({ name, className = 'h-5 w-5' }: { name: ProfileIconName; className?: string }): ReactElement {
@@ -104,7 +104,7 @@ export default function ProfileEdit({
     role,
     stats,
     recentActivity,
-    monthlyLoans,
+    monthlyReading,
 }: ProfileProps): ReactElement {
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const profile = useForm({ username: user.username, email: user.email, nis: user.nis ?? '' });
@@ -118,9 +118,9 @@ export default function ProfileEdit({
         .join('')
         .toUpperCase();
     const metrics = [
-        { icon: 'book', label: 'Total peminjaman', value: stats.totalLoans },
-        { icon: 'activity', label: 'Sedang dipinjam', value: stats.currentLoans },
-        { icon: 'calendar', label: 'Telah dikembalikan', value: stats.returnedLoans },
+        { icon: 'book', label: 'Buku dibaca', value: stats.totalBooks },
+        { icon: 'activity', label: 'Sedang dibaca', value: stats.currentlyReading },
+        { icon: 'calendar', label: 'Selesai dibaca', value: stats.completedBooks },
     ] as const;
     const activityToneClasses: Record<ActivityTone, string> = {
         danger: 'bg-status-overdue text-white',
@@ -271,7 +271,7 @@ export default function ProfileEdit({
                                     </div>
                                     <Link
                                         className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-primary transition hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                        href="/peminjaman/riwayat"
+                                        href={role === 'admin' ? '/admin/aktivitas-baca' : '/bacaan'}
                                     >
                                         Riwayat <ProfileIcon className="h-4 w-4" name="arrow" />
                                     </Link>
@@ -297,8 +297,8 @@ export default function ProfileEdit({
                                     </ul>
                                 ) : (
                                     <div className="flex min-h-36 flex-col items-center justify-center px-4 text-center">
-                                        <p className="text-sm font-semibold text-ink">Belum ada aktivitas peminjaman</p>
-                                        <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Aktivitas akan muncul setelah Anda mengajukan peminjaman buku.</p>
+                                        <p className="text-sm font-semibold text-ink">Belum ada aktivitas membaca</p>
+                                        <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Buku yang mulai Anda baca akan tercatat di sini.</p>
                                     </div>
                                 )}
                             </section>
@@ -311,21 +311,21 @@ export default function ProfileEdit({
                                         <ProfileIcon name="activity" />
                                     </span>
                                     <div>
-                                        <h2 className="text-sm font-bold text-ink sm:text-base">Statistik Peminjaman</h2>
-                                        <p className="mt-0.5 text-xs text-muted">Jumlah pengajuan peminjaman per bulan selama enam bulan terakhir.</p>
+                                        <h2 className="text-sm font-bold text-ink sm:text-base">Aktivitas Membaca</h2>
+                                        <p className="mt-0.5 text-xs text-muted">Jumlah hari membaca dalam enam bulan terakhir.</p>
                                     </div>
                                 </div>
                                 <Link
                                     className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-primary transition hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                    href="/peminjaman/riwayat"
+                                    href={role === 'admin' ? '/admin/aktivitas-baca' : '/bacaan'}
                                 >
                                     Lihat detail <ProfileIcon className="h-4 w-4" name="arrow" />
                                 </Link>
                             </div>
 
-                            <figure aria-label="Grafik jumlah peminjaman per bulan" className="mt-4 h-52 sm:h-60">
+                            <figure aria-label="Grafik aktivitas membaca per bulan" className="mt-4 h-52 sm:h-60">
                                 <ResponsiveContainer height="100%" width="100%">
-                                    <LineChart data={monthlyLoans} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
+                                    <LineChart data={monthlyReading} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
                                         <CartesianGrid stroke="var(--color-highlight)" vertical={false} />
                                         <XAxis axisLine={false} dataKey="month" tick={{ fill: 'var(--color-muted)', fontSize: 11 }} tickLine={false} />
                                         <YAxis allowDecimals={false} axisLine={false} tick={{ fill: 'var(--color-muted)', fontSize: 10 }} tickLine={false} width={34} />
@@ -342,7 +342,7 @@ export default function ProfileEdit({
                                             activeDot={{ r: 5, strokeWidth: 0 }}
                                             dataKey="total"
                                             dot={{ r: 3, strokeWidth: 0 }}
-                                            name="Peminjaman"
+                                            name="Aktivitas membaca"
                                             stroke="var(--color-primary)"
                                             strokeWidth={2.5}
                                             type="monotone"
@@ -350,12 +350,12 @@ export default function ProfileEdit({
                                     </LineChart>
                                 </ResponsiveContainer>
                                 <figcaption className="sr-only">
-                                    {monthlyLoans.map((item) => `${item.month}: ${item.total} peminjaman`).join(', ')}
+                                    {monthlyReading.map((item) => `${item.month}: ${item.total} hari membaca`).join(', ')}
                                 </figcaption>
                             </figure>
 
-                            {stats.totalLoans === 0 && (
-                                <p className="text-center text-xs text-muted">Grafik akan terisi setelah Anda mengajukan peminjaman.</p>
+                            {stats.totalBooks === 0 && (
+                                <p className="text-center text-xs text-muted">Grafik akan terisi setelah Anda mulai membaca ebook.</p>
                             )}
                         </section>
 

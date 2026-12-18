@@ -6,34 +6,6 @@ type StatusBadgeProps = {
 };
 
 const statusStyles: Record<string, { badge: string; dot: string }> = {
-    menunggu: {
-        badge: 'bg-accent/15 text-accent-foreground ring-accent/25',
-        dot: 'bg-accent',
-    },
-    disetujui: {
-        badge: 'bg-sky-50 text-sky-800 ring-sky-700/20',
-        dot: 'bg-sky-600',
-    },
-    ditolak: {
-        badge: 'bg-status-overdue/10 text-status-overdue ring-status-overdue/20',
-        dot: 'bg-status-overdue',
-    },
-    dibatalkan: {
-        badge: 'bg-slate-100 text-slate-600 ring-slate-500/15',
-        dot: 'bg-slate-400',
-    },
-    dipinjam: {
-        badge: 'bg-status-borrowed/10 text-status-borrowed ring-status-borrowed/20',
-        dot: 'bg-status-borrowed',
-    },
-    dikembalikan: {
-        badge: 'bg-status-returned/10 text-status-returned ring-status-returned/20',
-        dot: 'bg-status-returned',
-    },
-    terlambat: {
-        badge: 'bg-status-overdue/10 text-status-overdue ring-status-overdue/20',
-        dot: 'bg-status-overdue',
-    },
     aktif: {
         badge: 'bg-sky-50 text-sky-800 ring-sky-700/20',
         dot: 'bg-sky-600',

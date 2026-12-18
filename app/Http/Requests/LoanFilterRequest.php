@@ -18,7 +18,14 @@ class LoanFilterRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'status' => [
                 'nullable',
-                Rule::in(['menunggu', 'disetujui', 'ditolak', 'dibatalkan', 'dipinjam', 'dikembalikan']),
+                Rule::in([
+                    'menunggu',
+                    'disetujui',
+                    'ditolak',
+                    'dibatalkan',
+                    'dipinjam',
+                    'dikembalikan',
+                ]),
             ],
         ];
     }

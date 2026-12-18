@@ -60,7 +60,7 @@ export default function NotificationsIndex({ accounts, notifications, role }: Pr
                         ) : undefined}
                         description={role === 'admin'
                             ? 'Notifikasi akun dikelompokkan berdasarkan akun dan isi notifikasi yang sama.'
-                            : 'Pemberitahuan peminjaman, batas waktu, dan pesan baru yang ditujukan kepada akun Anda.'}
+                            : 'Pemberitahuan aktivitas akun dan pesan baru yang ditujukan kepada Anda.'}
                         eyebrow="Pembaruan akun"
                         title="Notifikasi"
                     />
