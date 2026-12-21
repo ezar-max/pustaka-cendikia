@@ -17,6 +17,7 @@ use Maatwebsite\Excel\Events\AfterSheet;
 use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Sheet as ExcelSheet;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 use Tests\TestCase;
 
 class StatisticsTest extends TestCase
@@ -67,11 +68,82 @@ class StatisticsTest extends TestCase
                     ['period' => '2026-12-03', 'started' => 0, 'completed' => 0, 'activeReaders' => 0],
                 ])
                 ->has('report.details', 1)
+                ->where('report.details.0.id', $ebook->id)
                 ->where('report.details.0.title', $ebook->title)
                 ->where('report.details.0.readers', 1)
                 ->where('report.details.0.started', 2)
                 ->where('report.details.0.currentlyReading', 1)
-                ->where('report.details.0.completed', 1));
+                ->where('report.details.0.completed', 1)
+                ->where('filters.category', $category->id));
+    }
+
+    public function test_book_report_opens_a_reader_page_with_only_reader_details(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-03 12:00:00'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $category = Category::factory()->create();
+        $book = Book::factory()->create([
+            'category_id' => $category->id,
+            'type' => 'ebook',
+            'file_path' => 'ebooks/selected.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+            'page_count' => 16,
+            'total_pages' => 16,
+        ]);
+        $otherBook = Book::factory()->create([
+            'type' => 'ebook',
+            'file_path' => 'ebooks/other.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+        ]);
+        $reader = User::factory()->create();
+        $otherReader = User::factory()->create();
+        ReadingProgress::query()->create([
+            'user_id' => $reader->id,
+            'book_id' => $book->id,
+            'last_page' => 4,
+            'started_at' => '2026-12-03 09:00:00',
+            'last_read_at' => '2026-12-03 10:00:00',
+        ]);
+        ReadingProgress::query()->create([
+            'user_id' => $otherReader->id,
+            'book_id' => $otherBook->id,
+            'last_page' => 2,
+            'started_at' => '2026-12-03 09:00:00',
+            'last_read_at' => '2026-12-03 10:00:00',
+        ]);
+        ReadingLog::query()->create([
+            'user_id' => $reader->id,
+            'book_id' => $book->id,
+            'source' => 'ebook',
+            'read_date' => '2026-12-03',
+        ]);
+
+        $this->actingAs($admin)
+            ->get("/admin/statistik/{$book->id}/pembaca?mode=harian&from=2026-12-03&to=2026-12-03&category={$category->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Statistics/Readers')
+                ->has('readers.data', 1)
+                ->where('readers.total', 1)
+                ->where('readers.data.0', [
+                    'username' => $reader->username,
+                    'progressPercent' => 25,
+                    'lastReadAt' => '2026-12-03T10:00:00+07:00',
+                ]));
+    }
+
+    public function test_statistics_reader_page_rejects_books_that_are_not_readable(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $book = Book::factory()->create();
+
+        $this->actingAs($admin)
+            ->get("/admin/statistik/{$book->id}/pembaca")
+            ->assertNotFound();
     }
 
     public function test_weekly_and_monthly_reports_group_reading_logs_into_monday_based_periods(): void
@@ -161,17 +233,93 @@ class StatisticsTest extends TestCase
         Excel::assertDownloaded(
             'rekap-pustaka-cendikia-harian-2026-12-03-2026-12-03.xlsx',
             function (StatisticsExport $export) use ($book): bool {
-                [$summary, $details] = $export->sheets();
+                [$details, $summary] = $export->sheets();
 
-                $this->assertSame('Rekap', $summary->title());
-                $this->assertSame(['Periode', 'Mulai dibaca', 'Selesai dibaca', 'Pembaca aktif'], $summary->headings());
-                $this->assertSame([['2026-12-03', 1, 1, 1]], $summary->array());
                 $this->assertSame('Detail Buku', $details->title());
                 $this->assertSame(
                     ['No.', 'Judul buku', 'Jumlah pembaca', 'Mulai membaca', 'Sedang dibaca', 'Selesai membaca'],
                     $details->headings(),
                 );
                 $this->assertSame([[1, $book->title, 1, 1, 0, 1]], $details->array());
+                $this->assertSame('Rekap', $summary->title());
+                $this->assertSame(['Periode', 'Mulai dibaca', 'Selesai dibaca', 'Pembaca aktif'], $summary->headings());
+                $this->assertSame([['2026-12-03', 1, 1, 1]], $summary->array());
+
+                return true;
+            },
+        );
+    }
+
+    public function test_statistics_table_and_excel_sort_books_by_reader_count_descending(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-03 12:00:00'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $popularBook = Book::factory()->create([
+            'type' => 'ebook',
+            'title' => 'Zebra paling dibaca',
+            'file_path' => 'ebooks/popular.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+        ]);
+        $middleBookA = Book::factory()->create([
+            'type' => 'ebook',
+            'title' => 'Akun menengah A',
+            'file_path' => 'ebooks/middle-a.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+        ]);
+        $middleBookB = Book::factory()->create([
+            'type' => 'ebook',
+            'title' => 'Akun menengah B',
+            'file_path' => 'ebooks/middle-b.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+        ]);
+        $quietBook = Book::factory()->create([
+            'type' => 'ebook',
+            'title' => 'Buku paling sepi',
+            'file_path' => 'ebooks/quiet.pdf',
+            'stock_total' => null,
+            'stock_available' => null,
+            'shelf_location' => null,
+        ]);
+
+        foreach ([$popularBook, $popularBook, $popularBook, $middleBookA, $middleBookA, $middleBookB, $middleBookB, $quietBook] as $book) {
+            $this->createLog($book, 'ebook', '2026-12-03');
+        }
+
+        $expectedDetails = [
+            ['id' => $popularBook->id, 'title' => 'Zebra paling dibaca', 'readers' => 3, 'started' => 0, 'currentlyReading' => 0, 'completed' => 0],
+            ['id' => $middleBookA->id, 'title' => 'Akun menengah A', 'readers' => 2, 'started' => 0, 'currentlyReading' => 0, 'completed' => 0],
+            ['id' => $middleBookB->id, 'title' => 'Akun menengah B', 'readers' => 2, 'started' => 0, 'currentlyReading' => 0, 'completed' => 0],
+            ['id' => $quietBook->id, 'title' => 'Buku paling sepi', 'readers' => 1, 'started' => 0, 'currentlyReading' => 0, 'completed' => 0],
+        ];
+
+        $this->actingAs($admin)
+            ->get('/admin/statistik?mode=harian&from=2026-12-03&to=2026-12-03')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('report.details', $expectedDetails));
+
+        Excel::fake();
+
+        $this->get('/admin/statistik/ekspor?mode=harian&from=2026-12-03&to=2026-12-03')
+            ->assertOk();
+
+        Excel::assertDownloaded(
+            'rekap-pustaka-cendikia-harian-2026-12-03-2026-12-03.xlsx',
+            function (StatisticsExport $export): bool {
+                [$details] = $export->sheets();
+
+                $this->assertSame([
+                    [1, 'Zebra paling dibaca', 3, 0, 0, 0],
+                    [2, 'Akun menengah A', 2, 0, 0, 0],
+                    [3, 'Akun menengah B', 2, 0, 0, 0],
+                    [4, 'Buku paling sepi', 1, 0, 0, 0],
+                ], $details->array());
 
                 return true;
             },
@@ -194,6 +342,8 @@ class StatisticsTest extends TestCase
         $table = $worksheet->getTableCollection()->offsetGet(0);
         $this->assertSame('A1:F2', $table->getRange());
         $this->assertSame('TableStyleMedium2', $table->getStyle()->getTheme());
+        $this->assertSame(Border::BORDER_THIN, $worksheet->getStyle('A1')->getBorders()->getLeft()->getBorderStyle());
+        $this->assertSame(Border::BORDER_THIN, $worksheet->getStyle('B2')->getBorders()->getBottom()->getBorderStyle());
     }
 
     public function test_users_cannot_access_administrative_statistics(): void

@@ -8,6 +8,7 @@ use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Worksheet\Table;
 use PhpOffice\PhpSpreadsheet\Worksheet\Table\TableStyle;
 
@@ -59,6 +60,12 @@ class BookDetailsSheet implements FromArray, ShouldAutoSize, WithEvents, WithHea
                     $worksheet->addTable($table);
                 }
 
+                $worksheet->getStyle("A1:F{$lastRow}")->getBorders()->applyFromArray([
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color' => ['rgb' => 'CBD5E1'],
+                    ],
+                ]);
                 $worksheet->freezePane('A2');
             },
         ];

@@ -87,6 +87,7 @@ const adminMenuGroups: MenuGroup[] = [
         items: [
             { label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
             { label: 'Statistik', href: '/admin/statistik', icon: 'activity' },
+            { label: 'Ranking Pembaca', href: '/admin/peringkat', icon: 'users' },
         ],
     },
     {

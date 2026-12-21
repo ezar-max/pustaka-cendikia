@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\ReadingLog;
 use App\Models\ReadingProgress;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -14,7 +15,7 @@ class StatisticsService
      * @param  array{mode: string, from: string, to: string, category?: int|null}  $filters
      * @return array{
      *     summary: list<array{period: string, started: int, completed: int, activeReaders: int}>,
-     *     details: list<array{title: string, readers: int, started: int, currentlyReading: int, completed: int}>
+     *     details: list<array{id: int, title: string, readers: int, started: int, currentlyReading: int, completed: int}>
      * }
      */
     public function report(array $filters): array
@@ -45,6 +46,7 @@ class StatisticsService
             ->orderBy('title')
             ->get(['id', 'title'])
             ->mapWithKeys(fn (Book $book): array => [$book->id => [
+                'id' => $book->id,
                 'title' => $book->title,
                 'readers' => 0,
                 'started' => 0,
@@ -107,10 +109,38 @@ class StatisticsService
         }
         unset($detail);
 
+        usort($details, static fn (array $first, array $second): int => (
+            $second['readers'] <=> $first['readers']
+        ) ?: strcmp($first['title'], $second['title']) ?: ($first['id'] <=> $second['id']));
+
         return [
             'summary' => array_values($periods),
             'details' => array_values($details),
         ];
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, array{username: string, progressPercent: int, lastReadAt: ?string}>
+     */
+    public function readersForBook(int $bookId): LengthAwarePaginator
+    {
+        $book = Book::query()->readable()->findOrFail($bookId);
+        $pageCount = max((int) $book->page_count, (int) $book->total_pages);
+
+        return ReadingProgress::query()
+            ->with('user:id,username')
+            ->where('book_id', $book->id)
+            ->orderByDesc('last_read_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString()
+            ->through(fn (ReadingProgress $progress): array => [
+                'username' => $progress->user->username,
+                'progressPercent' => $pageCount > 0
+                    ? max(0, min(100, (int) round($progress->last_page / $pageCount * 100)))
+                    : 0,
+                'lastReadAt' => $progress->last_read_at?->toIso8601String(),
+            ]);
     }
 
     private function periodDate(Carbon $date, string $mode): Carbon

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ReadingActivityController;
+use App\Http\Controllers\Admin\ReadingRankingController as AdminReadingRankingController;
 use App\Http\Controllers\Admin\StatisticsController as AdminStatisticsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -148,6 +149,13 @@ Route::prefix('admin')
         Route::get('/chat/{conversation}', [AdminChatController::class, 'show'])->name('chat.show');
         Route::post('/chat/{conversation}', [AdminChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
         Route::get('/statistik', [AdminStatisticsController::class, 'index'])->name('statistik');
+        Route::get('/peringkat', [AdminReadingRankingController::class, 'index'])->name('peringkat');
+        Route::get('/peringkat/{user}', [AdminReadingRankingController::class, 'show'])
+            ->whereNumber('user')
+            ->name('peringkat.show');
+        Route::get('/statistik/{book}/pembaca', [AdminStatisticsController::class, 'readers'])
+            ->whereNumber('book')
+            ->name('statistik.readers');
         Route::get('/statistik/ekspor', [AdminStatisticsController::class, 'export'])->name('statistik.export');
         Route::get('/buku', [AdminBookController::class, 'index'])->name('buku.index');
         Route::get('/buku/tambah', [AdminBookController::class, 'create'])->name('buku.create');

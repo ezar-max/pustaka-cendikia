@@ -19,8 +19,8 @@ class StatisticsExport implements Export, WithMultipleSheets
     public function sheets(): array
     {
         return [
-            new SummarySheet($this->summary),
             new BookDetailsSheet($this->details),
+            new SummarySheet($this->summary),
         ];
     }
 }

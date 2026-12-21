@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -7,7 +7,7 @@ import DataTable, { type DataTableColumn } from '../../../Components/DataTable';
 import AdminLayout from '../../../Layouts/AdminLayout';
 
 type SummaryRow = { period: string; started: number; completed: number; activeReaders: number };
-type DetailRow = { title: string; readers: number; started: number; currentlyReading: number; completed: number };
+type DetailRow = { id: number; title: string; readers: number; started: number; currentlyReading: number; completed: number };
 
 type StatisticsProps = {
     report: { summary: SummaryRow[]; details: DetailRow[] };
@@ -49,7 +49,20 @@ export default function StatisticsIndex({ report, categories, filters }: Statist
 
     const detailColumns: DataTableColumn<DetailRow>[] = [
         { key: 'number', label: 'No.', align: 'right', render: (_row, index) => <span className="tabular-nums text-slate-500">{index + 1}</span> },
-        { key: 'title', label: 'Judul buku', render: (row) => <span className="font-semibold text-slate-900">{row.title}</span> },
+        {
+            key: 'title',
+            label: 'Judul buku',
+            render: (row) => (
+                <Link
+                    aria-label={`Lihat pembaca buku ${row.title}`}
+                    className="inline-flex min-h-11 flex-col justify-center rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
+                    href={`/admin/statistik/${row.id}/pembaca?${query}`}
+                >
+                    <span className="font-semibold text-sky-900 hover:underline">{row.title}</span>
+                    <span className="text-xs font-medium text-sky-700">Lihat pembaca</span>
+                </Link>
+            ),
+        },
         { key: 'readers', label: 'Jumlah pembaca', align: 'right', render: (row) => <span className="tabular-nums">{row.readers}</span> },
         { key: 'started', label: 'Mulai membaca', align: 'right', render: (row) => <span className="tabular-nums">{row.started}</span> },
         { key: 'currentlyReading', label: 'Sedang dibaca', align: 'right', render: (row) => <span className="tabular-nums">{row.currentlyReading}</span> },
@@ -108,7 +121,7 @@ export default function StatisticsIndex({ report, categories, filters }: Statist
                     <section className="mt-6 space-y-3">
                         <div>
                             <h2 className="text-base font-semibold text-slate-950 sm:text-lg">Laporan buku</h2>
-                            <p className="text-sm text-slate-600">Jumlah pembaca unik dan status membaca untuk setiap judul buku.</p>
+                            <p className="text-sm text-slate-600">Jumlah pembaca unik dan status membaca. Pilih judul untuk melihat anggota yang membaca.</p>
                         </div>
                         <DataTable columns={detailColumns} emptyMessage="Belum ada buku yang memenuhi filter ini." emptyTitle="Laporan buku kosong" rows={report.details} />
                     </section>

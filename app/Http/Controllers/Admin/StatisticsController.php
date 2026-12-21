@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exports\StatisticsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StatisticsFilterRequest;
+use App\Models\Book;
 use App\Models\Category;
 use App\Services\StatisticsService;
 use Inertia\Inertia;
@@ -22,6 +23,21 @@ class StatisticsController extends Controller
         return Inertia::render('Admin/Statistics/Index', [
             'report' => $report,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'filters' => [
+                'mode' => $filters['mode'],
+                'from' => $filters['from'],
+                'to' => $filters['to'],
+                'category' => isset($filters['category']) ? (int) $filters['category'] : null,
+            ],
+        ]);
+    }
+
+    public function readers(Book $book, StatisticsFilterRequest $request, StatisticsService $statistics): Response
+    {
+        $filters = $request->validated();
+
+        return Inertia::render('Admin/Statistics/Readers', [
+            'readers' => $statistics->readersForBook($book->id),
             'filters' => [
                 'mode' => $filters['mode'],
                 'from' => $filters['from'],
